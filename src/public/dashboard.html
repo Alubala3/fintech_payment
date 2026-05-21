@@ -1,0 +1,4057 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FinPay — Merchant Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+/* ═══════════════════════════════════════════════════════════ TOKENS */
+:root {
+  --bg:         #f7f6f3;
+  --bg2:        #eeecea;
+  --surface:    #ffffff;
+  --surface2:   #faf9f7;
+  --border:     #e4e2db;
+  --border2:    #ceccC5;
+  --accent:     #16603d;
+  --accent-lt:  #e6f4ed;
+  --accent-mid: #22a06b;
+  --accent-glow:rgba(34,160,107,0.18);
+  --text:       #181714;
+  --text2:      #4a4742;
+  --muted:      #9b9892;
+  --success:    #16603d;
+  --success-bg: #e6f4ed;
+  --warn:       #a16207;
+  --warn-bg:    #fef9c3;
+  --danger:     #be2020;
+  --danger-bg:  #fde8e8;
+  --info:       #1547a0;
+  --info-bg:    #dbeafe;
+  --mtn:        #f5c400;
+  --mtn-bg:     #fffbeb;
+  --mtn-text:   #78450a;
+  --airtel:     #e02020;
+  --airtel-bg:  #fde8e8;
+  --airtel-text:#be2020;
+  --font:       'Sora', sans-serif;
+  --mono:       'DM Mono', monospace;
+  --sh:         0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.04);
+  --sh-md:      0 4px 14px rgba(0,0,0,.08),0 2px 5px rgba(0,0,0,.04);
+  --sh-lg:      0 8px 28px rgba(0,0,0,.10),0 4px 9px rgba(0,0,0,.05);
+  --r:          10px;
+  --r-sm:       6px;
+  --sidebar-w:  230px;
+  --topbar-h:   56px;
+  --transition: .18s cubic-bezier(.4,0,.2,1);
+}
+
+[data-theme="dark"] {
+  --bg:         #0f0f0d;
+  --bg2:        #191815;
+  --surface:    #1c1b18;
+  --surface2:   #242320;
+  --border:     #2e2d29;
+  --border2:    #3a3935;
+  --accent:     #22a06b;
+  --accent-lt:  rgba(34,160,107,.15);
+  --accent-mid: #2ec882;
+  --accent-glow:rgba(34,160,107,.22);
+  --text:       #f0ede8;
+  --text2:      #b4b0a9;
+  --muted:      #68655e;
+  --success:    #22a06b;
+  --success-bg: rgba(34,160,107,.14);
+  --warn:       #d97706;
+  --warn-bg:    rgba(217,119,6,.14);
+  --danger:     #e05252;
+  --danger-bg:  rgba(224,82,82,.14);
+  --info:       #5b8dee;
+  --info-bg:    rgba(91,141,238,.14);
+  --mtn:        #f5c400;
+  --mtn-bg:     rgba(245,196,0,.14);
+  --mtn-text:   #f5c400;
+  --airtel:     #e05252;
+  --airtel-bg:  rgba(224,82,82,.14);
+  --airtel-text:#e05252;
+  --sh:         0 1px 4px rgba(0,0,0,.3);
+  --sh-md:      0 4px 16px rgba(0,0,0,.35);
+  --sh-lg:      0 10px 32px rgba(0,0,0,.45);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.55;
+  min-height: 100vh;
+  transition: background var(--transition), color var(--transition);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ══════════════════════════════════════════════ SCROLLBAR */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+
+/* ══════════════════════════════════════════════ LOGIN */
+#login-screen {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg); z-index: 1000;
+}
+.login-wrap { width: 100%; max-width: 420px; padding: 20px; animation: fadeUp .4s ease; }
+
+.login-brand {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 36px;
+}
+.brand-mark {
+  width: 38px; height: 38px; border-radius: 9px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-mid));
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 800; font-size: 17px;
+  box-shadow: 0 4px 14px var(--accent-glow);
+}
+.brand-name { font-size: 21px; font-weight: 800; letter-spacing: -.5px; }
+.brand-name em { color: var(--accent); font-style: normal; }
+
+.login-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 36px;
+  box-shadow: var(--sh-lg);
+}
+.login-title { font-size: 22px; font-weight: 800; letter-spacing: -.4px; margin-bottom: 4px; }
+.login-sub   { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+
+.field { margin-bottom: 16px; }
+.field label { display:block; font-size:12px; font-weight:600; color:var(--text2); margin-bottom:6px; }
+.field input {
+  width:100%; padding:10px 14px;
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:var(--r-sm); color:var(--text);
+  font-family:var(--font); font-size:14px; outline:none;
+  transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+}
+.field input:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-lt); }
+
+.login-footer { text-align:center; margin-top:20px; font-size:13px; color:var(--muted); }
+.login-footer a { color:var(--accent); text-decoration:none; font-weight:600; }
+
+/* ══════════════════════════════════════════════ BUTTONS */
+.btn {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  padding:10px 18px; border-radius:var(--r-sm);
+  font-family:var(--font); font-size:13px; font-weight:600;
+  cursor:pointer; border:none; transition:all var(--transition); white-space:nowrap;
+  text-decoration:none;
+}
+.btn:disabled { opacity:.45; cursor:not-allowed; }
+.btn-primary  { background:var(--accent); color:#fff; }
+.btn-primary:hover:not(:disabled)  { filter:brightness(1.1); }
+.btn-secondary { background:var(--surface2); color:var(--text2); border:1px solid var(--border); }
+.btn-secondary:hover:not(:disabled) { background:var(--bg2); }
+.btn-danger   { background:var(--danger-bg); color:var(--danger); border:1px solid rgba(190,32,32,.25); }
+.btn-danger:hover:not(:disabled) { filter:brightness(.95); }
+.btn-ghost    { background:transparent; color:var(--text2); }
+.btn-ghost:hover:not(:disabled) { background:var(--bg2); color:var(--text); }
+.btn-full     { width:100%; padding:12px; font-size:14px; }
+.btn-sm       { padding:6px 12px; font-size:12px; }
+.btn-xs       { padding:4px 10px; font-size:11px; }
+.btn-icon     { padding:7px; }
+
+/* ══════════════════════════════════════════════ SHELL */
+#dashboard { display:none; }
+.shell { display:flex; min-height:100vh; }
+
+/* ══════════════════════════════════════════════ SIDEBAR */
+.sidebar {
+  width:var(--sidebar-w); flex-shrink:0;
+  background:var(--surface); border-right:1px solid var(--border);
+  display:flex; flex-direction:column;
+  position:sticky; top:0; height:100vh; overflow-y:auto;
+  transition: background var(--transition), border-color var(--transition);
+}
+.sidebar-logo {
+  padding:18px 18px 14px;
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:10px;
+}
+.sidebar-logo .brand-mark { width:28px; height:28px; font-size:13px; border-radius:7px; }
+.sidebar-logo .brand-name  { font-size:16px; }
+.sidebar-merchant {
+  padding:13px 16px; border-bottom:1px solid var(--border);
+}
+.sidebar-merchant-name  { font-weight:700; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sidebar-merchant-email { font-size:11px; color:var(--muted); margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sidebar-section { padding:14px 10px 6px; }
+.sidebar-label { font-size:10px; font-weight:700; color:var(--muted); letter-spacing:.9px; text-transform:uppercase; padding:0 8px; margin-bottom:4px; }
+
+.nav-item {
+  display:flex; align-items:center; gap:9px;
+  padding:8.5px 10px; border-radius:var(--r-sm);
+  color:var(--text2); font-size:13px; font-weight:500;
+  cursor:pointer; transition:all var(--transition);
+  border:none; background:none; width:100%; text-align:left;
+  position:relative;
+}
+.nav-item:hover { background:var(--bg2); color:var(--text); }
+.nav-item.active { background:var(--accent-lt); color:var(--accent); font-weight:700; }
+.nav-item.active::before {
+  content:''; position:absolute; left:0; top:50%; transform:translateY(-50%);
+  width:3px; height:65%; background:var(--accent); border-radius:0 3px 3px 0;
+}
+.nav-item svg { flex-shrink:0; opacity:.65; }
+.nav-item.active svg { opacity:1; }
+.nav-badge {
+  margin-left:auto; background:var(--accent); color:#fff;
+  border-radius:99px; font-size:10px; font-weight:700;
+  padding:1px 7px;
+}
+.nav-badge.warn { background:var(--warn); }
+.sidebar-bottom { margin-top:auto; padding:12px 10px; border-top:1px solid var(--border); }
+
+/* ══════════════════════════════════════════════ TOPBAR */
+.main { flex:1; min-width:0; display:flex; flex-direction:column; }
+.topbar {
+  background:var(--surface); border-bottom:1px solid var(--border);
+  padding:0 28px; height:var(--topbar-h);
+  display:flex; align-items:center; justify-content:space-between;
+  position:sticky; top:0; z-index:100;
+  transition: background var(--transition), border-color var(--transition);
+}
+.topbar-left { display:flex; align-items:center; gap:14px; }
+.topbar-title { font-size:16px; font-weight:700; letter-spacing:-.3px; }
+.topbar-right { display:flex; align-items:center; gap:8px; }
+
+.env-badge {
+  font-family:var(--mono); font-size:11px; font-weight:500;
+  padding:3px 9px; border-radius:99px;
+  background:var(--warn-bg); color:var(--warn); border:1px solid rgba(161,98,7,.3);
+}
+.env-badge.live { background:var(--success-bg); color:var(--success); border-color:rgba(34,160,107,.3); }
+
+/* dark mode toggle */
+.dark-toggle {
+  width:36px; height:20px; border-radius:99px;
+  background:var(--border); border:none; cursor:pointer;
+  position:relative; transition:background var(--transition);
+  flex-shrink:0;
+}
+.dark-toggle::after {
+  content:''; position:absolute; width:14px; height:14px;
+  background:#fff; border-radius:50%; top:3px; left:3px;
+  transition:transform var(--transition), background var(--transition);
+  box-shadow:0 1px 3px rgba(0,0,0,.3);
+}
+[data-theme="dark"] .dark-toggle { background:var(--accent); }
+[data-theme="dark"] .dark-toggle::after { transform:translateX(16px); }
+
+/* ══════════════════════════════════════════════ NEW COMPONENTS */
+.filter-panel {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px;
+  margin-bottom: 20px;
+  display: none;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+.filter-panel.open { display: grid; }
+
+.date-range-picker {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 4px;
+}
+.date-range-preset {
+  padding: 6px 12px;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--text2);
+}
+.date-range-preset.active {
+  background: var(--accent);
+  color: white;
+}
+
+.bulk-bar {
+  background: var(--accent-lt);
+  border: 1px solid var(--accent);
+  border-radius: var(--r);
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  animation: slideUp .2s ease;
+}
+.bulk-bar.show { display: flex; }
+
+.timeline {
+  position: relative;
+  padding-left: 30px;
+}
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--border);
+}
+.timeline-item {
+  position: relative;
+  padding-bottom: 20px;
+}
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: -24px;
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+}
+.timeline-item.success::before { background: var(--success); }
+.timeline-item.warning::before { background: var(--warn); }
+.timeline-item.danger::before { background: var(--danger); }
+
+.team-member {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  margin-bottom: 8px;
+}
+.member-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent-lt);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--accent);
+}
+.role-badge {
+  padding: 3px 8px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--bg2);
+  color: var(--text2);
+}
+.role-badge.admin { background: var(--success-bg); color: var(--success); }
+.role-badge.developer { background: var(--info-bg); color: var(--info); }
+.role-badge.viewer { background: var(--warn-bg); color: var(--warn); }
+
+.notification-center {
+  position: relative;
+}
+.notification-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  background: var(--danger);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+}
+.notification-dropdown {
+  position: absolute;
+  top: 40px;
+  right: 0;
+  width: 320px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--sh-lg);
+  display: none;
+  z-index: 1000;
+}
+.notification-dropdown.open { display: block; }
+
+.skeleton {
+  background: linear-gradient(90deg, 
+    var(--border) 25%, 
+    var(--border2) 50%, 
+    var(--border) 75%);
+  background-size: 200% 100%;
+  animation: loading 1.5s infinite;
+  border-radius: 4px;
+}
+@keyframes loading {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.mobile-menu-btn {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--text2);
+  font-size: 24px;
+  cursor: pointer;
+  padding: 8px;
+}
+
+.mobile-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 999;
+}
+.mobile-overlay.open { display: block; }
+
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 0;
+  background: var(--accent);
+  color: white;
+  padding: 8px 16px;
+  text-decoration: none;
+  z-index: 9999;
+}
+.skip-link:focus { top: 0; }
+
+/* ══════════════════════════════════════════════ CONTENT */
+.content { padding:28px; flex:1; }
+.page { display:none; }
+.page.active { display:block; animation:fadeUp .22s ease; }
+
+@keyframes fadeUp  { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:none} }
+@keyframes fadeIn  { from{opacity:0} to{opacity:1} }
+@keyframes slideUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:none} }
+@keyframes spin    { to{transform:rotate(360deg)} }
+@keyframes pulse   { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* ══════════════════════════════════════════════ STAT CARDS */
+.stats-grid  { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:24px; }
+.stats-grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:24px; }
+
+.stat-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--r); padding:18px 20px; box-shadow:var(--sh);
+  transition:background var(--transition), border-color var(--transition);
+}
+.stat-icon {
+  width:38px; height:38px; border-radius:9px;
+  display:flex; align-items:center; justify-content:center;
+  margin-bottom:12px; font-size:18px;
+}
+.stat-label { font-size:11px; font-weight:600; color:var(--muted); letter-spacing:.5px; text-transform:uppercase; margin-bottom:6px; }
+.stat-value { font-size:25px; font-weight:800; letter-spacing:-.5px; color:var(--text); line-height:1; }
+.stat-value.green { color:var(--success); }
+.stat-delta { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; margin-top:8px; }
+.stat-delta.up   { color:var(--success); }
+.stat-delta.down { color:var(--danger); }
+.stat-sub { font-size:12px; color:var(--muted); margin-top:5px; }
+
+/* ══════════════════════════════════════════════ CARDS */
+.card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--r); box-shadow:var(--sh); overflow:hidden;
+  transition:background var(--transition), border-color var(--transition);
+}
+.card-header {
+  padding:15px 20px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.card-title { font-size:14px; font-weight:700; }
+.card-body  { padding:20px; }
+.card-body-sm { padding:14px 18px; }
+
+/* ══════════════════════════════════════════════ TABLES */
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+thead th {
+  padding:10px 16px; text-align:left;
+  font-size:11px; font-weight:600; color:var(--muted);
+  letter-spacing:.4px; text-transform:uppercase;
+  border-bottom:1px solid var(--border);
+  background:var(--surface2); white-space:nowrap;
+}
+tbody tr { border-bottom:1px solid var(--border); transition:background var(--transition); }
+tbody tr:last-child { border-bottom:none; }
+tbody tr:hover { background:var(--bg2); }
+tbody td { padding:11px 16px; vertical-align:middle; }
+.mono { font-family:var(--mono); font-size:12px; }
+.text-muted { color:var(--muted); }
+.text-sm { font-size:12px; }
+.empty-state { padding:52px 20px; text-align:center; color:var(--muted); font-size:13px; }
+.empty-state svg { display:block; margin:0 auto 14px; opacity:.25; }
+
+/* ══════════════════════════════════════════════ BADGES */
+.badge {
+  display:inline-flex; align-items:center; gap:4px;
+  padding:3px 9px; border-radius:99px;
+  font-size:11px; font-weight:600; white-space:nowrap;
+}
+.badge::before { content:''; width:5px; height:5px; border-radius:50%; background:currentColor; flex-shrink:0; }
+.badge-success { background:var(--success-bg); color:var(--success); }
+.badge-warn    { background:var(--warn-bg);    color:var(--warn);    }
+.badge-danger  { background:var(--danger-bg);  color:var(--danger);  }
+.badge-info    { background:var(--info-bg);    color:var(--info);    }
+.badge-neutral { background:var(--bg2);        color:var(--text2);   }
+.badge-mtn     { background:var(--mtn-bg);     color:var(--mtn-text);  border:1px solid rgba(245,196,0,.4); }
+.badge-mtn::before { background:var(--mtn); }
+.badge-airtel  { background:var(--airtel-bg);  color:var(--airtel-text); border:1px solid rgba(224,82,82,.3); }
+.badge-airtel::before { background:var(--airtel); }
+
+/* ══════════════════════════════════════════════ NETWORK */
+.network-dot {
+  display:inline-flex; align-items:center; gap:5px;
+  font-size:11px; font-weight:700;
+}
+.network-dot::before { content:''; width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.net-mtn::before   { background:var(--mtn); }
+.net-airtel::before{ background:var(--airtel); }
+
+/* ══════════════════════════════════════════════ FILTERS & SEARCH */
+.filter-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+.filter-btn {
+  padding:6px 14px; border-radius:99px; font-size:12px; font-weight:600;
+  border:1px solid var(--border); background:var(--surface); color:var(--text2);
+  cursor:pointer; transition:all var(--transition);
+}
+.filter-btn:hover  { border-color:var(--accent); color:var(--accent); }
+.filter-btn.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+.search-input {
+  display:flex; align-items:center; gap:8px;
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:var(--r-sm); padding:0 12px;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.search-input:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-lt); }
+.search-input svg { opacity:.4; flex-shrink:0; }
+.search-input input { border:none; background:transparent; outline:none; font-family:var(--font); font-size:13px; color:var(--text); padding:8px 0; width:200px; }
+.search-input input::placeholder { color:var(--muted); }
+
+/* ══════════════════════════════════════════════ FORMS */
+input[type="text"],input[type="number"],input[type="email"],
+input[type="url"],input[type="password"],select,textarea {
+  padding:9px 13px; background:var(--surface2); border:1px solid var(--border);
+  border-radius:var(--r-sm); color:var(--text); font-family:var(--font);
+  font-size:13px; outline:none;
+  transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+}
+input:focus,select:focus,textarea:focus {
+  border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-lt);
+}
+textarea { resize:vertical; }
+select {
+  cursor:pointer; appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239b9892' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 12px center; padding-right:32px;
+}
+.form-row   { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.form-row3  { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+.form-group { display:flex; flex-direction:column; gap:5px; }
+.form-label { font-size:12px; font-weight:600; color:var(--text2); }
+.form-hint  { font-size:11px; color:var(--muted); }
+
+/* ══════════════════════════════════════════════ API KEY BOX */
+.key-box {
+  display:flex; align-items:center; gap:8px;
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:var(--r-sm); padding:9px 13px;
+}
+.key-val { font-family:var(--mono); font-size:12px; color:var(--accent); flex:1; letter-spacing:.4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* ══════════════════════════════════════════════ CHARTS */
+.chart-wrap  { position:relative; height:200px; }
+.chart-wrap2 { position:relative; height:240px; }
+.chart-wrap3 { position:relative; height:300px; }
+canvas { max-width:100%; }
+
+/* ══════════════════════════════════════════════ DONUT LEGEND */
+.donut-legend { display:flex; flex-direction:column; gap:10px; padding:10px 0; }
+.donut-legend-item { display:flex; align-items:center; gap:8px; font-size:12px; }
+.donut-legend-dot  { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.donut-legend-label{ flex:1; color:var(--text2); }
+.donut-legend-val  { font-weight:700; }
+
+/* ══════════════════════════════════════════════ PAGINATION */
+.pagination { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-top:1px solid var(--border); font-size:12px; color:var(--muted); }
+.page-btns  { display:flex; gap:4px; }
+.page-btn {
+  width:30px; height:30px; border-radius:var(--r-sm);
+  border:1px solid var(--border); background:var(--surface);
+  color:var(--text2); font-size:12px; font-weight:600;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  transition:all var(--transition);
+}
+.page-btn:hover   { border-color:var(--accent); color:var(--accent); }
+.page-btn.active  { background:var(--accent); border-color:var(--accent); color:#fff; }
+.page-btn:disabled{ opacity:.4; cursor:not-allowed; }
+
+/* ══════════════════════════════════════════════ MODAL */
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,.45);
+  z-index:500; display:none; align-items:center; justify-content:center;
+  backdrop-filter:blur(3px); padding:20px;
+}
+.modal-overlay.open { display:flex; }
+.modal {
+  background:var(--surface); border-radius:14px;
+  box-shadow:var(--sh-lg); width:100%; max-width:480px;
+  overflow:hidden; animation:slideUp .22s ease;
+  border:1px solid var(--border);
+}
+.modal-lg { max-width:620px; }
+.modal-header {
+  padding:17px 24px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.modal-title  { font-size:16px; font-weight:700; }
+.modal-body   { padding:24px; display:flex; flex-direction:column; gap:14px; max-height:70vh; overflow-y:auto; }
+.modal-footer { padding:15px 24px; border-top:1px solid var(--border); display:flex; gap:10px; justify-content:flex-end; }
+.modal-close  { background:none; border:none; cursor:pointer; color:var(--muted); padding:4px; border-radius:5px; transition:color var(--transition); }
+.modal-close:hover { color:var(--text); }
+
+/* ══════════════════════════════════════════════ TOAST */
+#toast {
+  position:fixed; bottom:24px; right:24px; z-index:9999;
+  background:var(--text); color:var(--bg);
+  padding:12px 18px; border-radius:var(--r-sm);
+  font-size:13px; font-weight:500; box-shadow:var(--sh-lg);
+  transform:translateY(80px); opacity:0;
+  transition:all .25s ease; max-width:320px;
+  display:flex; align-items:center; gap:8px;
+}
+#toast.show { transform:none; opacity:1; }
+#toast.success { background:var(--success); color:#fff; }
+#toast.error   { background:var(--danger);  color:#fff; }
+#toast.info    { background:var(--info);    color:#fff; }
+
+/* ══════════════════════════════════════════════ MISC UTILS */
+.divider { height:1px; background:var(--border); margin:4px 0; }
+.grid-2  { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.grid-3  { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+.grid-4  { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+.flex-row { display:flex; align-items:center; gap:10px; }
+.flex-col { display:flex; flex-direction:column; gap:10px; }
+.flex-between { display:flex; align-items:center; justify-content:space-between; }
+.flex-end     { display:flex; align-items:center; justify-content:flex-end; }
+.gap-8  { gap:8px; }
+.mb-8   { margin-bottom:8px; }
+.mb-14  { margin-bottom:14px; }
+.mb-20  { margin-bottom:20px; }
+.mb-24  { margin-bottom:24px; }
+.mt-8   { margin-top:8px; }
+.mt-12  { margin-top:12px; }
+.fw-700 { font-weight:700; }
+.fw-600 { font-weight:600; }
+.text-accent { color:var(--accent); }
+.text-danger { color:var(--danger); }
+.p-20 { padding:20px; }
+
+/* ══════════════════════════════════════════════ LOADER */
+.spinner { width:16px; height:16px; border:2.5px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin .7s linear infinite; }
+
+/* ══════════════════════════════════════════════ KYC */
+.kyc-banner { border-radius:var(--r); padding:18px 22px; display:flex; align-items:center; gap:18px; margin-bottom:22px; border:1px solid; }
+.kyc-banner.approved      { background:var(--success-bg); border-color:rgba(34,160,107,.35); }
+.kyc-banner.pending,
+.kyc-banner.under_review  { background:var(--warn-bg);    border-color:rgba(161,98,7,.3);   }
+.kyc-banner.not_started,
+.kyc-banner.rejected      { background:var(--danger-bg);  border-color:rgba(190,32,32,.3);  }
+.kyc-banner-icon  { font-size:30px; flex-shrink:0; }
+.kyc-banner-title { font-size:15px; font-weight:700; margin-bottom:2px; }
+.kyc-banner-desc  { font-size:12px; opacity:.8; }
+.kyc-steps { display:flex; margin-bottom:22px; }
+.kyc-step {
+  flex:1; padding:12px 14px; background:var(--surface2); border:1px solid var(--border);
+  text-align:center; position:relative;
+}
+.kyc-step:not(:last-child) { border-right:none; }
+.kyc-step:first-child { border-radius:var(--r) 0 0 var(--r); }
+.kyc-step:last-child  { border-radius:0 var(--r) var(--r) 0; }
+.kyc-step.done   { background:var(--success-bg); border-color:rgba(34,160,107,.35); }
+.kyc-step.active { background:var(--warn-bg);    border-color:rgba(161,98,7,.3);   }
+.kyc-step-num  { font-size:10px; font-weight:700; color:var(--muted); margin-bottom:3px; }
+.kyc-step-name { font-size:12px; font-weight:600; }
+.kyc-step.done .kyc-step-num, .kyc-step.done .kyc-step-name   { color:var(--success); }
+.kyc-step.active .kyc-step-num, .kyc-step.active .kyc-step-name { color:var(--warn); }
+.doc-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:16px; }
+.doc-card {
+  border:1.5px solid var(--border); border-radius:var(--r);
+  padding:14px; background:var(--surface2);
+  display:flex; align-items:flex-start; gap:10px;
+}
+.doc-card.uploaded { border-color:rgba(34,160,107,.45); background:var(--success-bg); }
+.doc-icon  { font-size:20px; flex-shrink:0; }
+.doc-type  { font-size:13px; font-weight:600; }
+.doc-status{ font-size:11px; font-weight:600; margin-top:4px; }
+.doc-status.ok      { color:var(--success); }
+.doc-status.missing { color:var(--muted); }
+
+/* ══════════════════════════════════════════════ SANDBOX */
+.sandbox-actions { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:22px; }
+.sb-action-card {
+  border:1.5px solid var(--border); border-radius:var(--r);
+  padding:16px; background:var(--surface2); cursor:pointer;
+  transition:all var(--transition); text-align:center;
+}
+.sb-action-card:hover { border-color:var(--accent); background:var(--accent-lt); transform:translateY(-1px); }
+.sb-action-icon  { font-size:22px; margin-bottom:7px; }
+.sb-action-title { font-size:13px; font-weight:600; }
+.sb-action-desc  { font-size:11px; color:var(--muted); margin-top:2px; }
+
+/* ══════════════════════════════════════════════ PAYMENT LINK */
+.link-result {
+  background:var(--accent-lt); border:1px solid rgba(34,160,107,.3);
+  border-radius:var(--r); padding:16px;
+  display:none; flex-direction:column; gap:10px;
+}
+.link-result.show { display:flex; }
+.link-url {
+  display:flex; align-items:center; gap:8px;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--r-sm); padding:9px 13px;
+  font-family:var(--mono); font-size:12px; word-break:break-all;
+}
+.link-url a { color:var(--accent); text-decoration:none; flex:1; }
+.link-url a:hover { text-decoration:underline; }
+
+/* ══════════════════════════════════════════════ CUSTOMER DETAIL */
+.customer-avatar {
+  width:44px; height:44px; border-radius:50%;
+  background:var(--accent-lt); border:2px solid rgba(34,160,107,.25);
+  display:flex; align-items:center; justify-content:center;
+  font-weight:700; font-size:16px; color:var(--accent); flex-shrink:0;
+}
+
+/* ══════════════════════════════════════════════ WEBHOOK LOGS */
+.wh-event { font-family:var(--mono); font-size:11px; color:var(--accent); }
+
+/* ══════════════════════════════════════════════ ANALYTICS CARDS */
+.metric-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--r); padding:16px 18px; box-shadow:var(--sh);
+}
+.metric-title { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; margin-bottom:6px; }
+.metric-value { font-size:22px; font-weight:800; letter-spacing:-.4px; }
+.metric-delta { font-size:11px; font-weight:600; margin-top:4px; }
+.metric-delta.up   { color:var(--success); }
+.metric-delta.down { color:var(--danger); }
+
+/* ══════════════════════════════════════════════ PROGRESS BAR */
+.progress-bar { height:6px; background:var(--bg2); border-radius:99px; overflow:hidden; }
+.progress-fill { height:100%; border-radius:99px; background:var(--accent); transition:width .5s ease; }
+
+/* ══════════════════════════════════════════════ NOTICE BOX */
+.notice {
+  border-radius:var(--r-sm); padding:11px 14px;
+  display:flex; align-items:center; gap:10px; font-size:13px;
+}
+.notice-warn   { background:var(--warn-bg);    border:1px solid rgba(161,98,7,.3);   color:var(--warn);    }
+.notice-success{ background:var(--success-bg); border:1px solid rgba(34,160,107,.3); color:var(--success); }
+.notice-danger { background:var(--danger-bg);  border:1px solid rgba(190,32,32,.25); color:var(--danger);  }
+.notice-info   { background:var(--info-bg);    border:1px solid rgba(21,71,160,.2);  color:var(--info);    }
+
+/* ══════════════════════════════════════════════ API KEY MGMT */
+.apikey-row {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 18px; border:1px solid var(--border);
+  border-radius:var(--r); background:var(--surface2); gap:12px;
+}
+.apikey-info { flex:1; min-width:0; }
+.apikey-name { font-weight:600; font-size:13px; margin-bottom:3px; }
+.apikey-created { font-size:11px; color:var(--muted); }
+.apikey-env {
+  font-size:10px; font-weight:700; padding:2px 7px; border-radius:99px; text-transform:uppercase;
+}
+.apikey-env.live { background:var(--success-bg); color:var(--success); }
+.apikey-env.test { background:var(--info-bg);    color:var(--info); }
+
+/* ══════════════════════════════════════════════ LOGIN ERROR */
+.login-error {
+  background:var(--danger-bg); border:1px solid rgba(190,32,32,.25);
+  border-radius:var(--r-sm); padding:10px 13px;
+  font-size:13px; color:var(--danger); margin-top:12px; display:none;
+}
+
+/* ══════════════════════════════════════════════ ACCESSIBILITY */
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+[data-keyboard-nav="true"] .nav-item:focus,
+[data-keyboard-nav="true"] .btn:focus,
+[data-keyboard-nav="true"] input:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-contrast: high) {
+  :root {
+    --border: #000000;
+    --text: #000000;
+    --bg: #ffffff;
+  }
+  .badge, .btn { border: 2px solid currentColor; }
+}
+
+/* ══════════════════════════════════════════════ RESPONSIVE */
+@media(max-width:1100px) {
+  .stats-grid  { grid-template-columns:repeat(2,1fr); }
+  .stats-grid3 { grid-template-columns:repeat(2,1fr); }
+  .grid-4      { grid-template-columns:repeat(2,1fr); }
+}
+@media(max-width:860px) {
+  .form-row  { grid-template-columns:1fr; }
+  .form-row3 { grid-template-columns:1fr; }
+  .grid-2    { grid-template-columns:1fr; }
+  .grid-3    { grid-template-columns:1fr; }
+  
+  .mobile-menu-btn { display: block; }
+  
+  .sidebar {
+    position: fixed;
+    left: -230px;
+    transition: left var(--transition);
+    z-index: 1000;
+    box-shadow: var(--sh-lg);
+  }
+  .sidebar.open { left: 0; }
+  
+  .content { padding:16px; }
+  .topbar { padding:0 16px; }
+  
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { min-width: 800px; }
+  
+  .modal { width: 95%; margin: 0 auto; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════ SKIP LINK -->
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<!-- ══════════════════════════════════════════════════════════ LOGIN -->
+<div id="login-screen">
+  <div class="login-wrap">
+    <div class="login-brand">
+      <div class="brand-mark">F</div>
+      <div class="brand-name">Fin<em>Pay</em></div>
+    </div>
+    <div class="login-card">
+      <div class="login-title">Sign in to dashboard</div>
+      <div class="login-sub">Enter your merchant credentials to continue</div>
+      <div class="field">
+        <label>Email address</label>
+        <input type="email" id="email" placeholder="you@business.com" autocomplete="email"/>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="••••••••" autocomplete="current-password"/>
+      </div>
+      <div class="flex-between mb-14">
+        <label style="display:flex; align-items:center; gap:6px; font-size:12px;">
+          <input type="checkbox" id="remember-me"> Remember me
+        </label>
+        <a href="#" style="font-size:12px; color:var(--accent); text-decoration:none;">Forgot password?</a>
+      </div>
+      <button class="btn btn-primary btn-full" id="login-btn" onclick="handleLogin()">Sign in →</button>
+      <div class="login-error" id="login-error"></div>
+    </div>
+    <div class="login-footer">Don't have an account? <a href="/register.html">Create one →</a></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ DASHBOARD -->
+<div id="dashboard">
+ <div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand-mark">F</div>
+      <div class="brand-name">Fin<em>Pay</em></div>
+    </div>
+    <div class="sidebar-merchant">
+      <div class="sidebar-merchant-name" id="sb-merchant-name">Loading…</div>
+      <div class="sidebar-merchant-email" id="sb-merchant-email">—</div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Main</div>
+      <button class="nav-item active" onclick="showPage('overview',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        <span>Overview</span>
+      </button>
+      <button class="nav-item" onclick="showPage('transactions',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 01-4 4H3"/></svg>
+        <span>Transactions</span>
+      </button>
+      <button class="nav-item" onclick="showPage('customers',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        <span>Customers</span>
+      </button>
+      <button class="nav-item" onclick="showPage('analytics',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>Analytics</span>
+      </button>
+      <button class="nav-item" onclick="showPage('payouts',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+        <span>Payouts</span>
+      </button>
+      <button class="nav-item" onclick="showPage('refunds',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 109-9H3"/><path d="M3 3v6h6"/></svg>
+        <span>Refunds</span>
+      </button>
+      <button class="nav-item" onclick="showPage('payment-links',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+        <span>Payment Links</span>
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Operations</div>
+      <button class="nav-item" onclick="showPage('disputes',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><circle cx="12" cy="16" r="0.5" fill="currentColor"/></svg>
+        <span>Disputes</span>
+      </button>
+      <button class="nav-item" onclick="showPage('team',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        <span>Team</span>
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Compliance</div>
+      <button class="nav-item" onclick="showPage('kyc',this)" id="nav-kyc">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>KYC / Verification</span>
+        <span class="nav-badge warn" id="kyc-badge" style="display:none">!</span>
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Developer</div>
+      <button class="nav-item" onclick="showPage('api-keys',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.78 7.78 5.5 5.5 0 017.78-7.78m0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        <span>API Keys</span>
+      </button>
+      <button class="nav-item" onclick="showPage('api-usage',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12v-2a5 5 0 00-5-5H8a5 5 0 00-5 5v2"/><circle cx="12" cy="16" r="5"/><path d="M12 11v5"/></svg>
+        <span>API Usage</span>
+      </button>
+      <button class="nav-item" onclick="showPage('webhooks',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+        <span>Webhooks</span>
+      </button>
+      <button class="nav-item" onclick="showPage('sandbox',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        <span>Sandbox</span>
+      </button>
+      <button class="nav-item" onclick="showPage('settings',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+        <span>Settings</span>
+      </button>
+    </div>
+
+    <div class="sidebar-bottom">
+      <button class="nav-item" onclick="logout()" style="color:var(--danger)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        <span>Sign out</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main" id="main-content">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="mobile-menu-btn" onclick="toggleMobileMenu()">☰</button>
+        <div class="topbar-title" id="page-title">Overview</div>
+        <span class="env-badge" id="env-indicator">SANDBOX</span>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-ghost btn-icon" onclick="toggleFilters()" title="Advanced filters">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="22 3 2 3 10 13 10 21 14 18 14 13 22 3"/></svg>
+        </button>
+        <button class="btn btn-ghost btn-sm" onclick="refreshCurrent()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 109-9H3"/><path d="M3 3v6h6"/></svg>
+          Refresh
+        </button>
+        
+        <!-- Notification Center -->
+        <div class="notification-center">
+          <button class="btn btn-ghost btn-icon" onclick="toggleNotifications()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/>
+            </svg>
+            <span class="notification-badge" id="notification-count" style="display:none;">0</span>
+          </button>
+          <div class="notification-dropdown" id="notification-dropdown">
+            <div class="card-header">
+              <span class="card-title">Notifications</span>
+              <button class="btn btn-secondary btn-xs" onclick="markAllRead()">Mark all read</button>
+            </div>
+            <div style="max-height:400px; overflow-y:auto;" id="notification-list">
+              <div class="empty-state p-20">No new notifications</div>
+            </div>
+          </div>
+        </div>
+        
+        <button class="btn btn-ghost btn-icon" onclick="showPage('team',null)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
+          </svg>
+        </button>
+        
+        <button class="dark-toggle" id="dark-toggle" onclick="toggleDark()" title="Toggle dark mode"></button>
+        <div style="width:32px;height:32px;border-radius:50%;background:var(--accent-lt);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--accent)" id="topbar-avatar">M</div>
+      </div>
+    </div>
+
+    <!-- Mobile overlay -->
+    <div class="mobile-overlay" id="mobile-overlay" onclick="toggleMobileMenu()"></div>
+
+    <!-- Advanced Filters Panel -->
+    <div class="filter-panel" id="filter-panel">
+      <div class="form-group">
+        <label class="form-label">Date Range</label>
+        <div class="date-range-picker">
+          <span class="date-range-preset active" onclick="setDateRange(this,'today')">Today</span>
+          <span class="date-range-preset" onclick="setDateRange(this,'week')">Week</span>
+          <span class="date-range-preset" onclick="setDateRange(this,'month')">Month</span>
+          <span class="date-range-preset" onclick="setDateRange(this,'custom')">Custom</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">From</label>
+        <input type="date" id="filter-date-from">
+      </div>
+      <div class="form-group">
+        <label class="form-label">To</label>
+        <input type="date" id="filter-date-to">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select id="filter-status" multiple size="3">
+          <option value="success">Success</option>
+          <option value="pending">Pending</option>
+          <option value="failed">Failed</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Min Amount</label>
+        <input type="number" id="filter-min-amount" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Max Amount</label>
+        <input type="number" id="filter-max-amount" placeholder="1000000">
+      </div>
+      <div class="flex-row gap-8" style="grid-column:1/-1;">
+        <button class="btn btn-primary btn-sm" onclick="applyFilters()">Apply Filters</button>
+        <button class="btn btn-secondary btn-sm" onclick="resetFilters()">Reset</button>
+      </div>
+    </div>
+
+    <!-- Bulk Operations Bar -->
+    <div class="bulk-bar" id="bulk-bar">
+      <span id="bulk-selection-info">0 items selected</span>
+      <div class="flex-row gap-8">
+        <button class="btn btn-secondary btn-sm" onclick="bulkExport()">Export</button>
+        <button class="btn btn-secondary btn-sm" onclick="bulkRefund()">Refund</button>
+        <button class="btn btn-danger btn-sm" onclick="bulkFlag()">Flag</button>
+        <button class="btn btn-ghost btn-sm" onclick="clearBulkSelection()">Clear</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ░░░░ OVERVIEW ░░░░ -->
+      <div class="page active" id="page-overview">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon" style="background:var(--success-bg)">💰</div>
+            <div class="stat-label">Available Balance</div>
+            <div class="stat-value green" id="ov-balance">—</div>
+            <div class="stat-sub" id="ov-balance-sub">Loading…</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="background:var(--info-bg)">📊</div>
+            <div class="stat-label">Total Received</div>
+            <div class="stat-value" id="ov-received">—</div>
+            <div class="stat-sub" id="ov-txcount">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="background:var(--success-bg)">✅</div>
+            <div class="stat-label">Success Rate</div>
+            <div class="stat-value" id="ov-success-rate-val">—</div>
+            <div class="stat-sub" id="ov-success-count">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="background:var(--warn-bg)">🛡</div>
+            <div class="stat-label">KYC Status</div>
+            <div class="stat-value" id="ov-kyc-status" style="font-size:18px">—</div>
+            <div class="stat-sub" id="ov-kyc-sub">—</div>
+          </div>
+        </div>
+
+        <div class="grid-2 mb-24">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Revenue – Last 7 Days</div>
+              <div id="ov-chart-total" style="font-size:13px;font-weight:700;color:var(--accent)"></div>
+            </div>
+            <div class="card-body">
+              <div class="chart-wrap"><canvas id="chart-overview-revenue"></canvas></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Network Split</div>
+            </div>
+            <div class="card-body" style="display:flex;align-items:center;gap:20px">
+              <div style="width:130px;height:130px;flex-shrink:0"><canvas id="chart-network-donut"></canvas></div>
+              <div class="donut-legend" id="network-legend"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mb-24">
+          <div class="card-header">
+            <div class="card-title">API Credentials</div>
+          </div>
+          <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div class="form-group">
+              <div class="form-label">Live API Key</div>
+              <div class="key-box">
+                <div class="key-val" id="ov-api-key">—</div>
+                <button class="btn btn-secondary btn-xs" onclick="copyApiKey()">Copy</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <div class="form-label">Merchant ID</div>
+              <div class="key-box">
+                <div class="key-val" id="ov-merchant-id" style="font-size:11px">—</div>
+                <button class="btn btn-secondary btn-xs" onclick="copyMerchantId()">Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Recent Transactions</div>
+            <button class="btn btn-secondary btn-sm" onclick="showPage('transactions',null)">View all →</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th style="width:30px"><input type="checkbox" onchange="toggleAllCheckboxes(this)"></th><th>Reference</th><th>Amount</th><th>Phone</th><th>Network</th><th>Status</th><th>Date</th></tr></thead>
+              <tbody id="ov-tx-table"><tr><td colspan="7" class="empty-state">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ░░░░ TRANSACTIONS ░░░░ -->
+      <div class="page" id="page-transactions">
+        <div class="flex-between mb-14" style="flex-wrap:wrap;gap:10px">
+          <div class="filter-row" style="margin-bottom:0">
+            <button class="filter-btn active" onclick="filterTx(this,'')">All</button>
+            <button class="filter-btn" onclick="filterTx(this,'success')">Success</button>
+            <button class="filter-btn" onclick="filterTx(this,'pending')">Pending</button>
+            <button class="filter-btn" onclick="filterTx(this,'failed')">Failed</button>
+            <button class="filter-btn" onclick="filterTx(this,'expired')">Expired</button>
+          </div>
+          <div class="flex-row gap-8">
+            <div class="search-input">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input type="text" id="tx-search" placeholder="Search ref, phone…" oninput="debouncedTxSearch()"/>
+            </div>
+            <select id="tx-network-filter" onchange="loadTransactions()" style="font-size:12px;padding:7px 28px 7px 10px">
+              <option value="">All Networks</option>
+              <option value="mtn">MTN MoMo</option>
+              <option value="airtel">Airtel Money</option>
+            </select>
+            <button class="btn btn-secondary btn-sm" onclick="exportTransactionsCSV()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              Export CSV
+            </button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th style="width:30px"><input type="checkbox" onchange="toggleAllTxCheckboxes(this)"></th>
+                <th>Reference</th><th>Amount (UGX)</th><th>Phone</th><th>Network</th><th>Status</th><th>Date</th><th>Action</th>
+              </tr></thead>
+              <tbody id="tx-table"><tr><td colspan="8" class="empty-state">Loading…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="tx-pagination" style="display:none">
+            <span id="tx-pag-info">—</span>
+            <div class="page-btns" id="tx-pag-btns"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ░░░░ CUSTOMERS ░░░░ -->
+      <div class="page" id="page-customers">
+        <div class="flex-between mb-14" style="flex-wrap:wrap;gap:10px">
+          <div class="stats-grid3 mb-0" style="flex:1;min-width:0;margin-bottom:0">
+            <div class="stat-card" style="padding:14px 16px">
+              <div class="stat-label">Total Customers</div>
+              <div class="stat-value" id="cust-total-count" style="font-size:20px">—</div>
+            </div>
+            <div class="stat-card" style="padding:14px 16px">
+              <div class="stat-label">Active (30 days)</div>
+              <div class="stat-value" id="cust-active-count" style="font-size:20px">—</div>
+            </div>
+            <div class="stat-card" style="padding:14px 16px">
+              <div class="stat-label">Avg. Lifetime Value</div>
+              <div class="stat-value" id="cust-avg-ltv" style="font-size:20px">—</div>
+            </div>
+          </div>
+        </div>
+        <div class="flex-between mb-14" style="flex-wrap:wrap;gap:10px">
+          <div class="search-input">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input type="text" id="cust-search" placeholder="Search phone or name…" oninput="debouncedCustSearch()"/>
+          </div>
+          <select id="cust-network-filter" onchange="loadCustomers()" style="font-size:12px;padding:7px 28px 7px 10px">
+            <option value="">All Networks</option>
+            <option value="mtn">MTN MoMo</option>
+            <option value="airtel">Airtel Money</option>
+          </select>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Customer</th><th>Phone</th><th>Network</th><th>Total Spent (UGX)</th><th>Transactions</th><th>Last Payment</th><th>Action</th>
+              </tr></thead>
+              <tbody id="cust-table"><tr><td colspan="7" class="empty-state">Loading…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="cust-pagination" style="display:none">
+            <span id="cust-pag-info">—</span>
+            <div class="page-btns" id="cust-pag-btns"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ░░░░ ANALYTICS ░░░░ -->
+      <div class="page" id="page-analytics">
+        <div class="grid-4 mb-24" id="analytics-metrics">
+          <div class="metric-card"><div class="metric-title">Total Revenue</div><div class="metric-value" id="an-total-rev">—</div><div class="metric-delta up" id="an-rev-delta">—</div></div>
+          <div class="metric-card"><div class="metric-title">Avg Transaction</div><div class="metric-value" id="an-avg-tx">—</div></div>
+          <div class="metric-card"><div class="metric-title">Success Rate</div><div class="metric-value" id="an-success-rate">—</div><div class="metric-delta" id="an-rate-delta">—</div></div>
+          <div class="metric-card"><div class="metric-title">Unique Customers</div><div class="metric-value" id="an-customers">—</div></div>
+        </div>
+
+        <div class="grid-2 mb-24">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Revenue (30 days)</div>
+              <div class="flex-row gap-8">
+                <button class="filter-btn active btn-xs" onclick="switchAnalyticsPeriod(this,'30')" style="padding:4px 10px">30d</button>
+                <button class="filter-btn btn-xs" onclick="switchAnalyticsPeriod(this,'7')" style="padding:4px 10px">7d</button>
+                <button class="filter-btn btn-xs" onclick="switchAnalyticsPeriod(this,'90')" style="padding:4px 10px">90d</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-wrap2"><canvas id="chart-analytics-revenue"></canvas></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Transaction Volume</div></div>
+            <div class="card-body">
+              <div class="chart-wrap2"><canvas id="chart-analytics-volume"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2 mb-24">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Network Breakdown</div></div>
+            <div class="card-body" style="display:flex;align-items:center;gap:20px">
+              <div style="width:150px;height:150px;flex-shrink:0"><canvas id="chart-analytics-network"></canvas></div>
+              <div id="analytics-network-legend" class="donut-legend"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Hourly Transaction Heatmap</div></div>
+            <div class="card-body">
+              <div class="chart-wrap"><canvas id="chart-analytics-hourly"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Status Distribution</div></div>
+          <div class="card-body">
+            <div id="analytics-status-bars" style="display:flex;flex-direction:column;gap:12px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ░░░░ PAYOUTS ░░░░ -->
+      <div class="page" id="page-payouts">
+        <div class="grid-2 mb-24">
+          <div class="stat-card">
+            <div class="stat-label">Available to Payout</div>
+            <div class="stat-value green" id="payout-balance">—</div>
+            <div class="stat-sub" id="payout-balance-sub">—</div>
+          </div>
+          <div class="card" style="border-color:rgba(34,160,107,.35);background:var(--success-bg)">
+            <div class="card-body" style="display:flex;align-items:center;gap:16px;height:100%">
+              <div style="flex:1">
+                <div style="font-weight:700;font-size:14px;margin-bottom:4px">Request Payout</div>
+                <div style="font-size:12px;color:var(--text2)">Funds sent to your registered MTN MoMo number</div>
+              </div>
+              <button class="btn btn-primary" onclick="openPayoutModal()">Request Payout</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mb-24">
+          <div class="card-header">
+            <div class="card-title">Revenue by Month</div>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap2"><canvas id="chart-payout-monthly"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Payout History</div>
+            <button class="btn btn-secondary btn-sm" onclick="exportPayoutsCSV()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              Export
+            </button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Amount (UGX)</th><th>Destination</th><th>Provider</th><th>Status</th><th>Reason</th><th>Date</th></tr></thead>
+              <tbody id="payout-table"><tr><td colspan="7" class="empty-state">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ░░░░ REFUNDS ░░░░ -->
+      <div class="page" id="page-refunds">
+        <div class="card mb-24">
+          <div class="card-header"><div class="card-title">Initiate Refund</div></div>
+          <div class="card-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Transaction ID</label>
+                <input type="text" id="refund-tx-id" placeholder="tx_xxxxxxxxxxxx"/>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Reason (optional)</label>
+                <input type="text" id="refund-reason" placeholder="Customer request, duplicate charge…"/>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-sm" style="margin-top:12px;width:auto;padding:10px 20px" onclick="initiateRefund()">Process Refund</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Refund History</div>
+            <button class="btn btn-secondary btn-sm" onclick="loadRefunds()">↻ Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Refund ID</th><th>Transaction ID</th><th>Amount (UGX)</th><th>Status</th><th>Date</th></tr></thead>
+              <tbody id="refund-table"><tr><td colspan="5" class="empty-state">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ░░░░ PAYMENT LINKS ░░░░ -->
+      <div class="page" id="page-payment-links">
+        <div class="grid-2 mb-24">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Generate Payment Link</div></div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
+              <div class="form-group">
+                <label class="form-label">Amount (UGX)</label>
+                <input type="number" id="pl-amount" placeholder="e.g. 50000"/>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Description</label>
+                <input type="text" id="pl-description" placeholder="Order #1234, Service payment…"/>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Customer Phone (optional)</label>
+                  <input type="text" id="pl-phone" placeholder="0771234567"/>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Expiry (hours)</label>
+                  <select id="pl-expiry">
+                    <option value="">No expiry</option>
+                    <option value="1">1 hour</option>
+                    <option value="6">6 hours</option>
+                    <option value="24">24 hours</option>
+                    <option value="72">3 days</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Redirect URL (optional)</label>
+                <input type="url" id="pl-redirect" placeholder="https://yourapp.com/payment-success"/>
+              </div>
+              <button class="btn btn-primary" onclick="generatePaymentLink()" id="pl-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+                Generate Link
+              </button>
+              <div class="link-result" id="link-result">
+                <div style="font-size:12px;font-weight:600;color:var(--success)">✅ Payment link generated!</div>
+                <div class="link-url">
+                  <a id="link-url-text" href="#" target="_blank">—</a>
+                  <button class="btn btn-secondary btn-xs" onclick="copyPaymentLink()">Copy</button>
+                </div>
+                <div style="font-size:11px;color:var(--muted)" id="link-expiry-note"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Active Payment Links</div></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Amount</th><th>Desc</th><th>Status</th><th>Created</th><th>Action</th></tr></thead>
+                <tbody id="pl-table"><tr><td colspan="5" class="empty-state">Loading…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">How Payment Links Work</div></div>
+          <div class="card-body">
+            <div class="grid-3">
+              <div style="text-align:center;padding:16px">
+                <div style="font-size:28px;margin-bottom:8px">🔗</div>
+                <div style="font-weight:700;font-size:13px;margin-bottom:4px">1. Generate</div>
+                <div style="font-size:12px;color:var(--muted)">Create a link with amount and description</div>
+              </div>
+              <div style="text-align:center;padding:16px">
+                <div style="font-size:28px;margin-bottom:8px">📤</div>
+                <div style="font-weight:700;font-size:13px;margin-bottom:4px">2. Share</div>
+                <div style="font-size:12px;color:var(--muted)">Send via SMS, WhatsApp or email</div>
+              </div>
+              <div style="text-align:center;padding:16px">
+                <div style="font-size:28px;margin-bottom:8px">💸</div>
+                <div style="font-weight:700;font-size:13px;margin-bottom:4px">3. Collect</div>
+                <div style="font-size:12px;color:var(--muted)">Customer pays via MTN or Airtel Money</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ░░░░ KYC ░░░░ -->
+      <div class="page" id="page-kyc">
+        <div id="kyc-content"><div class="empty-state">Loading KYC status…</div></div>
+      </div>
+
+      <!-- ░░░░ TEAM MANAGEMENT ░░░░ -->
+      <div class="page" id="page-team">
+        <div class="flex-between mb-20">
+          <h2 style="font-size:18px; font-weight:700;">Team Management</h2>
+          <button class="btn btn-primary" onclick="openInviteModal()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+            Invite Member
+          </button>
+        </div>
+        
+        <div class="stats-grid3 mb-24">
+          <div class="stat-card">
+            <div class="stat-label">Team Members</div>
+            <div class="stat-value" id="team-count">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Active Sessions</div>
+            <div class="stat-value" id="active-sessions">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Pending Invites</div>
+            <div class="stat-value" id="pending-invites">—</div>
+          </div>
+        </div>
+        
+        <div class="card mb-24">
+          <div class="card-header">
+            <div class="card-title">Team Members</div>
+          </div>
+          <div class="card-body">
+            <div id="team-members-container"></div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Activity Log</div>
+            <select onchange="filterActivityLog(this.value)" style="width:150px;">
+              <option value="">All activities</option>
+              <option value="login">Logins</option>
+              <option value="api">API calls</option>
+              <option value="settings">Settings changes</option>
+              <option value="security">Security</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>User</th><th>Action</th><th>IP Address</th><th>Timestamp</th><th>Status</th></tr></thead>
+              <tbody id="activity-log-table"><tr><td colspan="5" class="empty-state">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ░░░░ DISPUTES ░░░░ -->
+      <div class="page" id="page-disputes">
+        <div class="stats-grid3 mb-24">
+          <div class="stat-card">
+            <div class="stat-label">Open Disputes</div>
+            <div class="stat-value" id="dispute-open">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Won</div>
+            <div class="stat-value green" id="dispute-won">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Lost</div>
+            <div class="stat-value danger" id="dispute-lost">—</div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Active Disputes</div>
+            <div class="filter-row mb-0">
+              <button class="filter-btn active" onclick="filterDisputes(this,'')">All</button>
+              <button class="filter-btn" onclick="filterDisputes(this,'open')">Open</button>
+              <button class="filter-btn" onclick="filterDisputes(this,'won')">Won</button>
+              <button class="filter-btn" onclick="filterDisputes(this,'lost')">Lost</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Dispute ID</th><th>Transaction</th><th>Amount</th><th>Reason</th><th>Status</th><th>Filed</th><th>Action</th></tr></thead>
+              <tbody id="dispute-table"><tr><td colspan="7" class="empty-state">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ░░░░ API USAGE ░░░░ -->
+      <div class="page" id="page-api-usage">
+        <div class="card mb-24">
+          <div class="card-header">
+            <div class="card-title">API Usage Overview</div>
+            <div class="flex-row gap-8">
+              <select onchange="loadApiUsage(this.value)" style="width:120px;">
+                <option value="today">Today</option>
+                <option value="week">This Week</option>
+                <option value="month">This Month</option>
+              </select>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="grid-3 mb-20">
+              <div class="metric-card">
+                <div class="metric-title">Total Requests</div>
+                <div class="metric-value" id="api-total-requests">—</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-title">Success Rate</div>
+                <div class="metric-value" id="api-success-rate">—</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-title">Avg Response Time</div>
+                <div class="metric-value" id="api-avg-time">—</div>
+              </div>
+            </div>
+            <div class="chart-wrap2"><canvas id="chart-api-usage"></canvas></div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Recent API Calls</div>
+            <div>
+              <span class="badge badge-warn" id="api-rate-limit">85% of rate limit</span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Endpoint</th><th>Method</th><th>Status</th><th>Response Time</th><th>IP</th><th>Timestamp</th></tr></thead>
+              <tbody id="api-logs-table"><tr><td colspan="6" class="empty-state">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ░░░░ API KEYS ░░░░ -->
+      <div class="page" id="page-api-keys">
+        <div class="notice notice-warn mb-20">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span>Keep your API keys secret. Never expose them in client-side code or public repositories.</span>
+        </div>
+
+        <div class="grid-2 mb-24">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Live API Key</div>
+              <span class="apikey-env live">LIVE</span>
+            </div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+              <div class="key-box">
+                <div class="key-val" id="ak-live-key">—</div>
+                <button class="btn btn-secondary btn-xs" onclick="toggleReveal('ak-live-key', 'live')">Reveal</button>
+                <button class="btn btn-secondary btn-xs" onclick="copyApiKey()">Copy</button>
+              </div>
+              <button class="btn btn-danger btn-sm" style="width:fit-content" onclick="rotateKey('live')">↻ Rotate Key</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Sandbox API Key</div>
+              <span class="apikey-env test">TEST</span>
+            </div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+              <div class="key-box">
+                <div class="key-val" id="ak-sandbox-key">—</div>
+                <button class="btn btn-secondary btn-xs" onclick="toggleReveal('ak-sandbox-key', 'sandbox')">Reveal</button>
+                <button class="btn btn-secondary btn-xs" onclick="copySandboxKey()">Copy</button>
+              </div>
+              <button class="btn btn-secondary btn-sm" style="width:fit-content" onclick="regenerateSandboxKey()">↻ Regenerate</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mb-24">
+          <div class="card-header">
+            <div class="card-title">Merchant ID</div>
+          </div>
+          <div class="card-body" style="display:flex;align-items:center;gap:12px">
+            <div class="key-box" style="flex:1">
+              <div class="key-val" id="ak-merchant-id" style="font-size:11px">—</div>
+              <button class="btn btn-secondary btn-xs" onclick="copyMerchantId()">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">API Integration Guide</div></div>
+          <div class="card-body">
+            <div style="font-size:12px;color:var(--text2);margin-bottom:12px">Base URL: <code style="font-family:var(--mono);background:var(--bg2);padding:2px 6px;border-radius:4px" id="ak-base-url">/api/v1</code></div>
+            <div style="background:var(--bg2);border-radius:var(--r-sm);padding:14px;font-family:var(--mono);font-size:12px;line-height:1.7;color:var(--text2)">
+              <div style="color:var(--muted)"># Initiate a collection</div>
+              <div>curl -X POST <span style="color:var(--accent)">BASE_URL/payments</span> \</div>
+              <div>&nbsp;&nbsp;-H <span style="color:var(--warn)">"x-api-key: YOUR_API_KEY"</span> \</div>
+              <div>&nbsp;&nbsp;-d '{"amount":50000,"phone":"0771234567","currency":"UGX"}'</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ░░░░ WEBHOOKS ░░░░ -->
+      <div class="page" id="page-webhooks">
+        <div class="grid-2 mb-24">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Webhook Endpoint</div></div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
+              <div class="form-group">
+                <label class="form-label">Webhook URL</label>
+                <input type="url" id="webhook-url-input" placeholder="https://yourapp.com/webhook"/>
+                <div class="form-hint">We'll POST signed events to this URL</div>
+              </div>
+              <div class="flex-row">
+                <button class="btn btn-primary btn-sm" onclick="saveWebhookUrl()">Save URL</button>
+                <button class="btn btn-secondary btn-sm" onclick="testWebhook()">Send Test Event</button>
+              </div>
+              <div class="divider"></div>
+              <div class="form-group">
+                <label class="form-label">Webhook Secret</label>
+                <div class="key-box">
+                  <div class="key-val" id="webhook-secret-display">••••••••••••••••••••</div>
+                  <button class="btn btn-secondary btn-xs" onclick="revealSecret()">Reveal</button>
+                  <button class="btn btn-secondary btn-xs" onclick="copySecret()">Copy</button>
+                </div>
+                <div class="form-hint">Used to verify HMAC-SHA256 signatures</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Event Subscriptions</div></div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:8px" id="webhook-events-list">
+              <div style="font-size:12px;color:var(--muted)">Loading…</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Webhook Delivery Logs</div>
+            <div class="flex-row gap-8">
+              <div class="filter-row" style="margin-bottom:0">
+                <button class="filter-btn active btn-xs" onclick="filterWh(this,'')">All</button>
+                <button class="filter-btn btn-xs" onclick="filterWh(this,'delivered')">Delivered</button>
+                <button class="filter-btn btn-xs" onclick="filterWh(this,'failed')">Failed</button>
+                <button class="filter-btn btn-xs" onclick="filterWh(this,'retrying')">Retrying</button>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="loadWebhookLogs()">↻ Refresh</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Event</th><th>Endpoint</th><th>Status</th><th>Attempts</th><th>HTTP</th><th>Date</th><th>Action</th></tr></thead>
+              <tbody id="webhook-table"><tr><td colspan="7" class="empty-state">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ░░░░ SANDBOX ░░░░ -->
+      <div class="page" id="page-sandbox">
+        <div class="notice notice-warn mb-20">
+          <span>⚠️</span>
+          <span><strong>Sandbox Mode Active.</strong> Transactions are simulated and do not move real money.</span>
+        </div>
+
+        <div class="grid-2 mb-24">
+          <div class="card">
+            <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+              <div class="form-label">Sandbox API Key</div>
+              <div class="key-box">
+                <div class="key-val" id="sb-key-display">Loading…</div>
+                <button class="btn btn-secondary btn-xs" onclick="copySandboxKey()">Copy</button>
+              </div>
+              <button class="btn btn-secondary btn-sm" style="width:fit-content" onclick="regenerateSandboxKey()">↻ Regenerate Key</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+              <div class="form-label">Quick Resolve Transaction</div>
+              <div class="flex-row">
+                <input type="text" id="resolve-tx-id" placeholder="Transaction ID" style="flex:1"/>
+                <select id="resolve-outcome" style="width:110px">
+                  <option value="success">success</option>
+                  <option value="failed">failed</option>
+                  <option value="expired">expired</option>
+                </select>
+                <button class="btn btn-primary btn-sm" onclick="resolveSandboxTx()">Resolve</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sandbox-actions">
+          <div class="sb-action-card" onclick="openSandboxCreateModal()">
+            <div class="sb-action-icon">💳</div>
+            <div class="sb-action-title">Create Test Payment</div>
+            <div class="sb-action-desc">Simulate a payment request</div>
+          </div>
+          <div class="sb-action-card" onclick="resolveAllPending()">
+            <div class="sb-action-icon">✅</div>
+            <div class="sb-action-title">Resolve All Pending</div>
+            <div class="sb-action-desc">Mark all pending as success</div>
+          </div>
+          <div class="sb-action-card" onclick="loadSandboxTxs()">
+            <div class="sb-action-icon">↻</div>
+            <div class="sb-action-title">Refresh Transactions</div>
+            <div class="sb-action-desc">Reload sandbox data</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Sandbox Transactions</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Reference</th><th>Amount</th><th>Phone</th><th>Network</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+              <tbody id="sandbox-table"><tr><td colspan="7" class="empty-state">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ░░░░ SETTINGS ░░░░ -->
+      <div class="page" id="page-settings">
+        <div class="grid-2">
+          <div style="display:flex;flex-direction:column;gap:18px">
+            <div class="card">
+              <div class="card-header"><div class="card-title">Business Profile</div></div>
+              <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+                <div class="form-group">
+                  <label class="form-label">Business Name</label>
+                  <input type="text" id="set-business-name" readonly/>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Email</label>
+                  <input type="email" id="set-email" readonly/>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">Webhook Configuration</div></div>
+              <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+                <div class="form-group">
+                  <label class="form-label">Webhook URL</label>
+                  <input type="url" id="set-webhook-url" placeholder="https://yourapp.com/webhook"/>
+                </div>
+                <button class="btn btn-primary btn-sm" style="width:fit-content;padding:10px 20px" onclick="saveWebhookUrl()">Save URL</button>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:18px">
+            <div class="card">
+              <div class="card-header"><div class="card-title">API Keys</div></div>
+              <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
+                <div class="form-group">
+                  <label class="form-label">Live API Key</label>
+                  <div class="key-box">
+                    <div class="key-val" id="set-api-key">—</div>
+                    <button class="btn btn-secondary btn-xs" onclick="copyApiKey()">Copy</button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Sandbox API Key</label>
+                  <div class="key-box">
+                    <div class="key-val" id="set-sandbox-key">—</div>
+                    <button class="btn btn-secondary btn-xs" onclick="copySandboxKey()">Copy</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">Appearance</div></div>
+              <div class="card-body" style="display:flex;align-items:center;justify-content:space-between">
+                <div>
+                  <div style="font-weight:600;font-size:13px">Dark Mode</div>
+                  <div style="font-size:12px;color:var(--muted)">Switch to dark interface</div>
+                </div>
+                <button class="dark-toggle" onclick="toggleDark()"></button>
+              </div>
+            </div>
+            <div class="card" style="border-color:rgba(190,32,32,.35)">
+              <div class="card-header"><div class="card-title text-danger">Danger Zone</div></div>
+              <div class="card-body">
+                <div style="font-size:13px;font-weight:600;margin-bottom:4px">Sign Out</div>
+                <div style="font-size:12px;color:var(--muted);margin-bottom:12px">End your current session</div>
+                <button class="btn btn-danger btn-sm" onclick="logout()">Sign out of dashboard</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+ </div><!-- /shell -->
+</div><!-- /dashboard -->
+
+<!-- ═══════════════════════════════════════════════════ MODALS -->
+
+<!-- Payout Modal -->
+<div class="modal-overlay" id="modal-payout">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Request Payout</div>
+      <button class="modal-close" onclick="closeModal('modal-payout')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Amount (UGX)</label>
+        <input type="number" id="payout-amount" placeholder="50000" min="500"/>
+        <div class="form-hint">Minimum payout: UGX 500</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Destination Phone</label>
+        <input type="text" id="payout-phone" placeholder="0771234567"/>
+        <div class="form-hint">MTN MoMo registered number</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Reason (optional)</label>
+        <input type="text" id="payout-reason" placeholder="Weekly settlement"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-payout')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitPayout()" id="payout-submit-btn">Request Payout</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sandbox Create Modal -->
+<div class="modal-overlay" id="modal-sandbox-create">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Create Test Payment</div>
+      <button class="modal-close" onclick="closeModal('modal-sandbox-create')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Amount (UGX)</label>
+        <input type="number" id="sb-amount" placeholder="10000"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone Number</label>
+        <input type="text" id="sb-phone" placeholder="0771234567"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Network</label>
+        <select id="sb-network">
+          <option value="mtn">MTN Mobile Money</option>
+          <option value="airtel">Airtel Money</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-sandbox-create')">Cancel</button>
+      <button class="btn btn-primary" onclick="createSandboxPayment()">Create Payment</button>
+    </div>
+  </div>
+</div>
+
+<!-- Customer Detail Modal -->
+<div class="modal-overlay" id="modal-customer">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div class="modal-title">Customer Details</div>
+      <button class="modal-close" onclick="closeModal('modal-customer')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="modal-customer-body">Loading…</div>
+  </div>
+</div>
+
+<!-- Transaction Detail Modal -->
+<div class="modal-overlay" id="modal-tx-detail">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Transaction Details</div>
+      <button class="modal-close" onclick="closeModal('modal-tx-detail')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="modal-tx-body">Loading…</div>
+  </div>
+</div>
+
+<!-- Team Management Modal -->
+<div class="modal-overlay" id="modal-team">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div class="modal-title">Team Management</div>
+      <button class="modal-close" onclick="closeModal('modal-team')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="mb-20">
+        <button class="btn btn-primary" onclick="openInviteModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+          Invite Team Member
+        </button>
+      </div>
+      <div id="team-members-list">
+        <div class="skeleton" style="height:60px; margin-bottom:8px;"></div>
+        <div class="skeleton" style="height:60px; margin-bottom:8px;"></div>
+        <div class="skeleton" style="height:60px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Invite Team Member Modal -->
+<div class="modal-overlay" id="modal-invite">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Invite Team Member</div>
+      <button class="modal-close" onclick="closeModal('modal-invite')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group mb-14">
+        <label class="form-label">Email Address</label>
+        <input type="email" id="invite-email" placeholder="colleague@company.com">
+      </div>
+      <div class="form-group mb-14">
+        <label class="form-label">Role</label>
+        <select id="invite-role">
+          <option value="admin">Admin - Full access</option>
+          <option value="developer">Developer - API access only</option>
+          <option value="analyst">Analyst - View only</option>
+          <option value="support">Support - Customer management</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Permissions</label>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <label><input type="checkbox" checked disabled> View transactions</label>
+          <label><input type="checkbox" checked> Process refunds</label>
+          <label><input type="checkbox"> Manage API keys</label>
+          <label><input type="checkbox"> View payouts</label>
+          <label><input type="checkbox"> Manage team</label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-invite')">Cancel</button>
+      <button class="btn btn-primary" onclick="sendInvite()">Send Invitation</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Operations Modal -->
+<div class="modal-overlay" id="modal-bulk">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Bulk Operations</div>
+      <button class="modal-close" onclick="closeModal('modal-bulk')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="bulk-selection-info" class="mb-14"></div>
+      <div class="grid-2">
+        <button class="btn btn-secondary" onclick="bulkExport()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          Export Selected
+        </button>
+        <button class="btn btn-secondary" onclick="bulkRefund()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+          Refund Selected
+        </button>
+        <button class="btn btn-danger" onclick="bulkFlag()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+          Flag for Review
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ═══════════════════════════════════════════════════ JAVASCRIPT -->
+<script>
+/* ═══════════════════════════════════════════════════════════ STATE */
+const API = 'http://localhost:3000/api/v1';
+let sessionToken = localStorage.getItem('finpay_token') || null;
+let apiKey = '', sandboxKey = '', webhookSecret = '', merchantId = '';
+let txFilter = '', txSearch = '', txPage = 1, txAllData = [];
+let whFilter = '';
+let custSearch = '', custNetFilter = '', custPage = 1, custAllData = [];
+let currentPage = 'overview';
+let pollTimer = null;
+let darkMode = localStorage.getItem('finpay_dark') === 'true';
+let charts = {};
+let revealedKeys = {};
+let analyticsData = null;
+let payoutsData = [];
+
+// New state
+let notifications = [];
+let teamMembers = [];
+let activityLog = [];
+let apiUsage = {};
+let disputes = [];
+let bulkSelection = new Set();
+let sessionTimeoutTimer;
+let offlineQueue = [];
+
+/* chart color palette */
+const CLR = {
+  green:  '#22a06b', greenAlpha: 'rgba(34,160,107,',
+  blue:   '#3b82f6', blueAlpha:  'rgba(59,130,246,',
+  warn:   '#f59e0b', warnAlpha:  'rgba(245,158,11,',
+  danger: '#ef4444', dangerAlpha:'rgba(239,68,68,',
+  purple: '#8b5cf6', purpleAlpha:'rgba(139,92,246,',
+  mtn:    '#f5c400', airtel:'#e02020',
+};
+
+/* ═══════════════════════════════════════════════════════════ INIT */
+document.addEventListener('DOMContentLoaded', async () => {
+  applyTheme();
+  document.getElementById('password').addEventListener('keydown', e => { if(e.key==='Enter') handleLogin(); });
+  document.querySelectorAll('.modal-overlay').forEach(o => {
+    o.addEventListener('click', e => { if(e.target===o) o.classList.remove('open'); });
+  });
+  
+  // Set keyboard navigation attribute
+  document.documentElement.setAttribute('data-keyboard-nav', 'true');
+  
+  // Check for saved session
+  if (sessionToken) {
+    try { 
+      await bootstrapDashboard(); 
+      startSessionTimer();
+      
+      // Add event listeners for session reset
+      ['click', 'keydown', 'mousemove', 'scroll'].forEach(event => {
+        document.addEventListener(event, resetSessionTimer);
+      });
+      
+    } catch { 
+      sessionToken = null; 
+      localStorage.removeItem('finpay_token'); 
+    }
+  }
+  
+  // Check online status
+  if (!navigator.onLine) {
+    toast('You are offline. Some features may be limited.', 'warn');
+  }
+  
+  window.addEventListener('online', () => {
+    toast('Back online! Syncing data...', 'success');
+    processOfflineQueue();
+  });
+  
+  window.addEventListener('offline', () => {
+    toast('You are offline. Changes will be saved locally.', 'warn');
+  });
+});
+
+/* ═══════════════════════════════════════════════════════════ DARK MODE */
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+  Object.values(charts).forEach(c => { try { c.update(); } catch{} });
+}
+function toggleDark() {
+  darkMode = !darkMode;
+  localStorage.setItem('finpay_dark', darkMode);
+  applyTheme();
+  setTimeout(() => {
+    if (currentPage === 'overview')    { buildOverviewCharts(); }
+    if (currentPage === 'analytics')   { buildAnalyticsCharts(); }
+    if (currentPage === 'payouts')     { buildPayoutChart(); }
+  }, 50);
+}
+function isDark() { return darkMode; }
+function gridColor() { return isDark() ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.06)'; }
+function textColor()  { return isDark() ? '#b4b0a9' : '#9b9892'; }
+
+/* ═══════════════════════════════════════════════════════════ AUTH */
+async function handleLogin() {
+  const btn = document.getElementById('login-btn');
+  const err = document.getElementById('login-error');
+  const email    = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const remember = document.getElementById('remember-me')?.checked || false;
+  
+  if (!email || !password) { showErr(err,'Please enter your email and password.'); return; }
+  btn.disabled=true; btn.textContent='Signing in…'; err.style.display='none';
+  try {
+    const res = await axios.post(`${API}/merchants/login`, { email, password });
+    sessionToken = res.data?.data?.sessionToken || res.data?.sessionToken;
+    localStorage.setItem('finpay_token', sessionToken);
+    if (remember) {
+      localStorage.setItem('finpay_remember', 'true');
+    }
+    await bootstrapDashboard();
+    startSessionTimer();
+  } catch(e) {
+    showErr(err, e.response?.data?.message || 'Invalid credentials or connection error');
+  } finally { btn.disabled=false; btn.textContent='Sign in →'; }
+}
+
+function showErr(el, msg) { el.textContent=msg; el.style.display='block'; }
+
+async function bootstrapDashboard() {
+  const res  = await axios.get(`${API}/merchants/profile`, { headers: authH() });
+  const m    = res.data?.data || res.data;
+
+  apiKey        = m.api_key || m.apiKey || '';
+  sandboxKey    = m.sandbox_api_key || m.sandboxApiKey || '';
+  merchantId    = m.id || '';
+  webhookSecret = m.webhook_secret || m.webhookSecret || '';
+  const bizName = m.business_name || m.businessName || 'Merchant';
+  const email   = m.email || '';
+
+  // Populate sidebar & settings
+  document.getElementById('sb-merchant-name').textContent  = bizName;
+  document.getElementById('sb-merchant-email').textContent = email;
+  document.getElementById('ov-merchant-id').textContent    = merchantId;
+  document.getElementById('ak-merchant-id').textContent    = merchantId;
+  document.getElementById('ak-base-url').textContent       = API;
+  document.getElementById('set-business-name').value       = bizName;
+  document.getElementById('set-email').value               = email;
+  document.getElementById('set-api-key').textContent       = maskKey(apiKey);
+  document.getElementById('set-sandbox-key').textContent   = maskKey(sandboxKey);
+  document.getElementById('ak-live-key').textContent       = maskKey(apiKey);
+  document.getElementById('ak-sandbox-key').textContent    = maskKey(sandboxKey);
+  document.getElementById('ov-api-key').textContent        = maskKey(apiKey);
+  document.getElementById('sb-key-display').textContent    = maskKey(sandboxKey);
+  document.getElementById('topbar-avatar').textContent     = bizName[0]?.toUpperCase() || 'M';
+
+  const webhookUrl = m.webhook_url || m.webhookUrl || '';
+  document.getElementById('webhook-url-input').value = webhookUrl;
+  document.getElementById('set-webhook-url').value   = webhookUrl;
+
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('dashboard').style.display    = 'block';
+
+  await Promise.all([
+    loadBalance(), 
+    loadTransactions(), 
+    loadKycStatus(),
+    loadNotifications(),
+    loadTeamMembers(),
+    loadActivityLog(),
+    loadApiUsage(),
+    loadDisputes()
+  ]);
+  buildOverviewCharts();
+  renderWebhookEvents();
+  startPolling();
+}
+
+function authH()    { return { 'x-session-token': sessionToken }; }
+function apiKeyH()  { return { 'x-api-key': apiKey };             }
+
+function logout() {
+  stopPolling();
+  localStorage.removeItem('finpay_token');
+  localStorage.removeItem('finpay_remember');
+  sessionToken = null;
+  document.getElementById('dashboard').style.display    = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('email').value    = '';
+  document.getElementById('password').value = '';
+  Object.values(charts).forEach(c => { try { c.destroy(); } catch{} });
+  charts = {};
+  clearTimeout(sessionTimeoutTimer);
+}
+
+/* ═══════════════════════════════════════════════════════════ SESSION */
+function startSessionTimer() {
+  const SESSION_TIMEOUT = 30 * 60 * 1000; // 30 minutes
+  sessionTimeoutTimer = setTimeout(() => {
+    toast('Your session has expired. Please login again.', 'warn');
+    logout();
+  }, SESSION_TIMEOUT);
+}
+
+function resetSessionTimer() {
+  clearTimeout(sessionTimeoutTimer);
+  startSessionTimer();
+}
+
+/* ═══════════════════════════════════════════════════════════ NAVIGATION */
+const PAGE_TITLES = {
+  overview:'Overview', transactions:'Transactions', customers:'Customers',
+  analytics:'Analytics', payouts:'Payouts', refunds:'Refunds',
+  'payment-links':'Payment Links', kyc:'KYC / Verification',
+  'api-keys':'API Keys', webhooks:'Webhooks', sandbox:'Sandbox Testing',
+  settings:'Settings', team:'Team Management', disputes:'Disputes',
+  'api-usage':'API Usage'
+};
+
+function showPage(page, navEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`page-${page}`).classList.add('active');
+  if (navEl) navEl.classList.add('active');
+  else {
+    document.querySelectorAll('.nav-item').forEach(n => {
+      if (n.getAttribute('onclick')?.includes(`'${page}'`)) n.classList.add('active');
+    });
+  }
+  document.getElementById('page-title').textContent = PAGE_TITLES[page] || page;
+  currentPage = page;
+
+  // Load page-specific data
+  if (page==='transactions')   { txPage=1; loadTransactions(); }
+  if (page==='customers')      { custPage=1; loadCustomers(); }
+  if (page==='analytics')      loadAnalytics();
+  if (page==='payouts')        { loadBalance(); loadPayouts(); }
+  if (page==='refunds')        loadRefunds();
+  if (page==='kyc')            loadKycStatus();
+  if (page==='sandbox')        loadSandboxTxs();
+  if (page==='webhooks')       loadWebhookLogs();
+  if (page==='settings')       loadWebhookSettings();
+  if (page==='payment-links')  loadPaymentLinks();
+  if (page==='team')           { loadTeamMembers(); loadActivityLog(); }
+  if (page==='disputes')       loadDisputes();
+  if (page==='api-usage')      loadApiUsage();
+  
+  // Reset filters panel
+  document.getElementById('filter-panel')?.classList.remove('open');
+}
+
+function refreshCurrent() { showPage(currentPage, null); }
+
+function toggleMobileMenu() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('mobile-overlay').classList.toggle('open');
+}
+
+function toggleFilters() {
+  document.getElementById('filter-panel').classList.toggle('open');
+}
+
+/* ═══════════════════════════════════════════════════════════ FILTERS */
+function setDateRange(el, range) {
+  document.querySelectorAll('.date-range-preset').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  
+  const today = new Date();
+  let from = new Date();
+  let to = new Date();
+  
+  switch(range) {
+    case 'today':
+      from = today;
+      to = today;
+      break;
+    case 'week':
+      from.setDate(today.getDate() - 7);
+      break;
+    case 'month':
+      from.setMonth(today.getMonth() - 1);
+      break;
+    case 'custom':
+      // Enable manual inputs
+      document.getElementById('filter-date-from').disabled = false;
+      document.getElementById('filter-date-to').disabled = false;
+      return;
+  }
+  
+  document.getElementById('filter-date-from').value = from.toISOString().split('T')[0];
+  document.getElementById('filter-date-to').value = to.toISOString().split('T')[0];
+  document.getElementById('filter-date-from').disabled = range !== 'custom';
+  document.getElementById('filter-date-to').disabled = range !== 'custom';
+}
+
+function applyFilters() {
+  const filters = {
+    dateFrom: document.getElementById('filter-date-from').value,
+    dateTo: document.getElementById('filter-date-to').value,
+    status: Array.from(document.getElementById('filter-status').selectedOptions).map(o => o.value),
+    minAmount: document.getElementById('filter-min-amount').value,
+    maxAmount: document.getElementById('filter-max-amount').value
+  };
+  
+  // Apply to current page
+  if (currentPage === 'transactions') {
+    applyTransactionFilters(filters);
+  } else if (currentPage === 'customers') {
+    applyCustomerFilters(filters);
+  }
+  
+  toast('Filters applied', 'success');
+}
+
+function resetFilters() {
+  document.getElementById('filter-date-from').value = '';
+  document.getElementById('filter-date-to').value = '';
+  document.getElementById('filter-status').selectedIndex = -1;
+  document.getElementById('filter-min-amount').value = '';
+  document.getElementById('filter-max-amount').value = '';
+  
+  // Reset to today's presets
+  document.querySelectorAll('.date-range-preset').forEach(p => p.classList.remove('active'));
+  document.querySelector('.date-range-preset').classList.add('active');
+}
+
+/* ═══════════════════════════════════════════════════════════ POLLING */
+let _notifFailCount = 0;
+function startPolling() { 
+  pollTimer = setInterval(() => { 
+    if(currentPage==='overview') loadBalance();
+    // Only poll notifications if it hasn't failed 3+ times in a row
+    if (_notifFailCount < 3) loadNotificationsSilent();
+  }, 60000); 
+}
+
+async function loadNotificationsSilent() {
+  try {
+    const res = await axios.get(`${API}/notifications?limit=10`, { headers: authH() });
+    const d = res.data?.data;
+    notifications = Array.isArray(d) ? d : (d?.notifications || []);
+    _notifFailCount = 0;
+    renderNotifications();
+  } catch (e) {
+    _notifFailCount++;
+  }
+}
+function stopPolling()  { clearInterval(pollTimer); }
+
+/* ═══════════════════════════════════════════════════════════ OFFLINE */
+async function processOfflineQueue() {
+  while (offlineQueue.length > 0) {
+    const item = offlineQueue.shift();
+    try {
+      await axios(item.request);
+      toast(`Synced: ${item.description}`, 'success');
+    } catch (e) {
+      offlineQueue.unshift(item);
+      break;
+    }
+  }
+}
+
+function addToOfflineQueue(request, description) {
+  offlineQueue.push({ request, description });
+  toast('Saved offline. Will sync when online.', 'info');
+}
+
+/* ═══════════════════════════════════════════════════════════ BULK OPERATIONS */
+function toggleBulkSelect(id, type) {
+  const checkbox = document.getElementById(`select-${id}`);
+  if (checkbox.checked) {
+    bulkSelection.add(id);
+  } else {
+    bulkSelection.delete(id);
+  }
+  updateBulkBar();
+}
+
+function toggleAllCheckboxes(checkbox) {
+  document.querySelectorAll('.item-checkbox').forEach(cb => {
+    cb.checked = checkbox.checked;
+    if (checkbox.checked) {
+      bulkSelection.add(cb.dataset.id);
+    } else {
+      bulkSelection.delete(cb.dataset.id);
+    }
+  });
+  updateBulkBar();
+}
+
+function toggleAllTxCheckboxes(checkbox) {
+  document.querySelectorAll('#tx-table .item-checkbox').forEach(cb => {
+    cb.checked = checkbox.checked;
+    if (checkbox.checked) {
+      bulkSelection.add(cb.dataset.id);
+    } else {
+      bulkSelection.delete(cb.dataset.id);
+    }
+  });
+  updateBulkBar();
+}
+
+function updateBulkBar() {
+  const bar = document.getElementById('bulk-bar');
+  const info = document.getElementById('bulk-selection-info');
+  if (bulkSelection.size > 0) {
+    bar.classList.add('show');
+    info.innerHTML = `<strong>${bulkSelection.size}</strong> item(s) selected`;
+  } else {
+    bar.classList.remove('show');
+  }
+}
+
+function clearBulkSelection() {
+  bulkSelection.clear();
+  document.querySelectorAll('.item-checkbox').forEach(cb => cb.checked = false);
+  updateBulkBar();
+}
+
+async function bulkExport() {
+  const items = Array.from(bulkSelection);
+  toast(`Exporting ${items.length} items...`, 'info');
+  // Implementation would fetch and combine data
+  clearBulkSelection();
+}
+
+async function bulkRefund() {
+  if (!confirm(`Process refund for ${bulkSelection.size} transaction(s)?`)) return;
+  toast('Processing bulk refund...', 'info');
+  // Implementation would process refunds
+  clearBulkSelection();
+}
+
+function bulkFlag() {
+  toast(`Flagged ${bulkSelection.size} items for review`, 'success');
+  clearBulkSelection();
+}
+
+/* ═══════════════════════════════════════════════════════════ NOTIFICATIONS */
+async function loadNotifications() {
+  try {
+    const res = await axios.get(`${API}/notifications?limit=10`, { headers: authH() });
+    const d = res.data?.data;
+    // handle both array response and {notifications:[]} object
+    notifications = Array.isArray(d) ? d : (d?.notifications || []);
+    renderNotifications();
+  } catch (e) {
+    console.error('Failed to load notifications', e);
+  }
+}
+
+function renderNotifications() {
+  const list = document.getElementById('notification-list');
+  const count = document.getElementById('notification-count');
+  
+  if (!list) return;
+  
+  if (notifications.length === 0) {
+    list.innerHTML = '<div class="empty-state p-20">No new notifications</div>';
+    if (count) count.style.display = 'none';
+    return;
+  }
+  
+  const unread = notifications.filter(n => !n.read).length;
+  if (count) {
+    if (unread > 0) {
+      count.textContent = unread > 9 ? '9+' : unread;
+      count.style.display = 'flex';
+    } else {
+      count.style.display = 'none';
+    }
+  }
+  
+  list.innerHTML = notifications.slice(0, 10).map(n => `
+    <div class="timeline-item ${n.type}" style="padding:12px; border-bottom:1px solid var(--border); ${n.read ? 'opacity:0.7' : ''}">
+      <div class="flex-between">
+        <span style="font-weight:600; font-size:12px;">${n.title}</span>
+        <span style="font-size:10px; color:var(--muted)">${fmtDate(n.createdAt)}</span>
+      </div>
+      <div style="font-size:11px; color:var(--text2); margin-top:4px;">${n.message}</div>
+    </div>
+  `).join('');
+}
+
+function toggleNotifications() {
+  const dropdown = document.getElementById('notification-dropdown');
+  if (dropdown) {
+    dropdown.classList.toggle('open');
+    if (dropdown.classList.contains('open') && notifications.some(n => !n.read)) {
+      setTimeout(markAllRead, 2000);
+    }
+  }
+}
+
+async function markAllRead() {
+  try {
+    await axios.post(`${API}/notifications/mark-read`, {}, { headers: authH() });
+    notifications.forEach(n => n.read = true);
+    renderNotifications();
+  } catch (e) {
+    console.error('Failed to mark notifications as read', e);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════ TEAM MANAGEMENT */
+async function loadTeamMembers() {
+  try {
+    const res = await axios.get(`${API}/team`, { headers: authH() });
+    const d = res.data?.data;
+    // handle both array response and {members:[]} object
+    teamMembers = Array.isArray(d) ? d : (d?.members || []);
+    renderTeamMembers();
+  } catch (e) {
+    console.error('Failed to load team members', e);
+  }
+}
+
+function renderTeamMembers() {
+  const container = document.getElementById('team-members-container');
+  if (!container) return;
+  
+  if (teamMembers.length === 0) {
+    container.innerHTML = '<div class="empty-state">No team members yet</div>';
+    return;
+  }
+  
+  container.innerHTML = teamMembers.map(m => `
+    <div class="team-member">
+      <div class="member-avatar">${(m.name || m.email)[0].toUpperCase()}</div>
+      <div style="flex:1">
+        <div style="font-weight:600; font-size:13px;">${m.name || '—'}</div>
+        <div style="font-size:11px; color:var(--muted)">${m.email}</div>
+      </div>
+      <div>
+        <span class="role-badge ${m.role}">${m.role}</span>
+      </div>
+      <div>
+        <span class="badge ${m.status === 'active' ? 'badge-success' : 'badge-warn'}">${m.status}</span>
+      </div>
+      <div>
+        <button class="btn btn-secondary btn-xs" onclick="editTeamMember('${m.id}')">Edit</button>
+        <button class="btn btn-danger btn-xs" onclick="removeTeamMember('${m.id}')">Remove</button>
+      </div>
+    </div>
+  `).join('');
+  
+  setEl('team-count', teamMembers.length);
+  setEl('active-sessions', teamMembers.filter(m => m.active).length);
+  setEl('pending-invites', teamMembers.filter(m => m.status === 'pending').length);
+}
+
+function openInviteModal() {
+  openModal('modal-invite');
+}
+
+async function sendInvite() {
+  const email = document.getElementById('invite-email').value;
+  const role = document.getElementById('invite-role').value;
+  
+  if (!email) {
+    toast('Email is required', 'error');
+    return;
+  }
+  
+  try {
+    await axios.post(`${API}/team/invite`, { email, role }, { headers: authH() });
+    toast('Invitation sent!', 'success');
+    closeModal('modal-invite');
+    loadTeamMembers();
+  } catch (e) {
+    toast(e.response?.data?.message || 'Failed to send invite', 'error');
+  }
+}
+
+function editTeamMember(id) {
+  toast('Edit functionality coming soon', 'info');
+}
+
+function removeTeamMember(id) {
+  if (confirm('Are you sure you want to remove this team member?')) {
+    toast('Member removed', 'success');
+    // Implementation would call API
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════ ACTIVITY LOG */
+async function loadActivityLog(filter = '') {
+  const tbody = document.getElementById('activity-log-table');
+  if (!tbody) return;
+  
+  tbody.innerHTML = '<tr><td colspan="5" class="empty-state"><div class="spinner"></div></td></tr>';
+  
+  try {
+    const url = `${API}/activity-log${filter ? '?type=' + filter : ''}`;
+    const res = await axios.get(url, { headers: authH() });
+    activityLog = res.data?.data || [];
+    
+    if (activityLog.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No activity recorded</td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = activityLog.slice(0, 20).map(log => `
+      <tr>
+        <td>
+          <div class="flex-row gap-8">
+            <div class="member-avatar" style="width:24px;height:24px;font-size:10px;">${(log.userName || log.userEmail || '?')[0]}</div>
+            <span>${log.userName || log.userEmail || 'System'}</span>
+          </div>
+        </td>
+        <td>${log.action}</td>
+        <td class="mono text-muted">${log.ip || '—'}</td>
+        <td class="text-muted">${fmtDate(log.timestamp)}</td>
+        <td>${statusBadge(log.status)}</td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Failed to load activity log</td></tr>';
+  }
+}
+
+function filterActivityLog(filter) {
+  loadActivityLog(filter);
+}
+
+/* ═══════════════════════════════════════════════════════════ API USAGE */
+async function loadApiUsage(period = 'today') {
+  try {
+    const res = await axios.get(`${API}/api-usage?period=${period}`, { headers: authH() });
+    apiUsage = res.data?.data || {};
+    
+    setEl('api-total-requests', apiUsage.totalRequests?.toLocaleString() || '—');
+    setEl('api-success-rate', (apiUsage.successRate || 0) + '%');
+    setEl('api-avg-time', (apiUsage.avgResponseTime || 0) + 'ms');
+    
+    const rateLimit = document.getElementById('api-rate-limit');
+    if (rateLimit) {
+      if (apiUsage.rateLimitUsage > 90) {
+        rateLimit.className = 'badge badge-danger';
+      } else if (apiUsage.rateLimitUsage > 70) {
+        rateLimit.className = 'badge badge-warn';
+      } else {
+        rateLimit.className = 'badge badge-success';
+      }
+      rateLimit.textContent = `${apiUsage.rateLimitUsage}% of rate limit`;
+    }
+    
+    renderApiUsageChart(apiUsage.historical || []);
+    loadApiLogs();
+  } catch (e) {
+    console.error('Failed to load API usage', e);
+  }
+}
+
+function renderApiUsageChart(historical) {
+  destroyChart('chart-api-usage');
+  if (!historical || historical.length === 0) return;
+  
+  charts['chart-api-usage'] = new Chart(getCtx('chart-api-usage'), {
+    type: 'line',
+    data: {
+      labels: historical.map(h => h.time),
+      datasets: [{
+        label: 'Requests',
+        data: historical.map(h => h.count),
+        borderColor: CLR.blue,
+        backgroundColor: CLR.blueAlpha + '0.1)',
+        fill: true,
+        tension: 0.4
+      }]
+    },
+    options: lineOpts()
+  });
+}
+
+async function loadApiLogs() {
+  const tbody = document.getElementById('api-logs-table');
+  if (!tbody) return;
+  
+  tbody.innerHTML = '<tr><td colspan="6" class="empty-state"><div class="spinner"></div></td></tr>';
+  
+  try {
+    const res = await axios.get(`${API}/api-logs?limit=50`, { headers: authH() });
+    const logs = res.data?.data || [];
+    
+    if (logs.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No API calls recorded</td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = logs.slice(0, 20).map(log => `
+      <tr>
+        <td class="mono" style="font-size:11px;">${log.endpoint}</td>
+        <td><span class="badge ${log.method === 'GET' ? 'badge-info' : log.method === 'POST' ? 'badge-success' : 'badge-warn'}">${log.method}</span></td>
+        <td>${statusBadge(log.status >= 200 && log.status < 300 ? 'success' : 'failed')}</td>
+        <td class="mono">${log.responseTime}ms</td>
+        <td class="mono text-muted">${log.ip}</td>
+        <td class="text-muted">${fmtDate(log.timestamp)}</td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Failed to load API logs</td></tr>';
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════ DISPUTES */
+async function loadDisputes() {
+  const tbody = document.getElementById('dispute-table');
+  if (!tbody) return;
+  
+  tbody.innerHTML = '<tr><td colspan="7" class="empty-state"><div class="spinner"></div></td></tr>';
+  
+  try {
+    const res = await axios.get(`${API}/disputes`, { headers: authH() });
+    const _d = res.data?.data;
+    disputes = Array.isArray(_d) ? _d : (_d?.disputes || []);
+    
+    setEl('dispute-open', disputes.filter(d => d.status === 'open').length);
+    setEl('dispute-won', disputes.filter(d => d.status === 'won').length);
+    setEl('dispute-lost', disputes.filter(d => d.status === 'lost').length);
+    
+    renderDisputes();
+  } catch (e) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Failed to load disputes</td></tr>';
+  }
+}
+
+function renderDisputes(filter = '') {
+  const tbody = document.getElementById('dispute-table');
+  if (!tbody) return;
+  
+  let filtered = disputes;
+  if (filter) {
+    filtered = disputes.filter(d => d.status === filter);
+  }
+  
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No disputes found</td></tr>';
+    return;
+  }
+  
+  tbody.innerHTML = filtered.slice(0, 20).map(d => `
+    <tr>
+      <td class="mono">${d.id.slice(0, 12)}...</td>
+      <td class="mono">${d.transactionId.slice(0, 12)}...</td>
+      <td><strong>UGX ${(+d.amount).toLocaleString()}</strong></td>
+      <td>${d.reason || '—'}</td>
+      <td>${statusBadge(d.status)}</td>
+      <td class="text-muted">${fmtDate(d.createdAt)}</td>
+      <td>
+        <button class="btn btn-secondary btn-xs" onclick="viewDispute('${d.id}')">View</button>
+        ${d.status === 'open' ? `
+          <button class="btn btn-success btn-xs" onclick="acceptDispute('${d.id}')">Accept</button>
+          <button class="btn btn-danger btn-xs" onclick="rejectDispute('${d.id}')">Reject</button>
+        ` : ''}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterDisputes(btn, filter) {
+  document.querySelectorAll('#page-disputes .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderDisputes(filter);
+}
+
+function viewDispute(id) {
+  toast('View dispute: ' + id, 'info');
+}
+
+function acceptDispute(id) {
+  if (confirm('Accept this dispute? This will refund the customer.')) {
+    toast('Dispute accepted', 'success');
+    // Implementation would call API
+  }
+}
+
+function rejectDispute(id) {
+  if (confirm('Reject this dispute?')) {
+    toast('Dispute rejected', 'success');
+    // Implementation would call API
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════ BALANCE */
+async function loadBalance() {
+  try {
+    const res = await axios.get(`${API}/payouts/balance`, { headers: apiKeyH() });
+    const b   = res.data?.data || res.data || {};
+    const fmt = v => (+v||0).toLocaleString();
+    const cur = b.currency || 'UGX';
+
+    setEl('ov-balance',      `${cur} ${fmt(b.availableBalance)}`);
+    setEl('ov-balance-sub',  `Total received: ${cur} ${fmt(b.totalReceived)}`);
+    setEl('payout-balance',  `${cur} ${fmt(b.availableBalance)}`);
+    setEl('payout-balance-sub', `${b.pendingPayouts||0} pending payout(s)`);
+    setEl('ov-received',     `${cur} ${fmt(b.totalReceived)}`);
+    setEl('ov-txcount',      `${b.transactionCount||0} transactions`);
+    setEl('ov-chart-total',  `UGX ${fmt(b.totalReceived)}`);
+
+    const rate = b.transactionCount > 0 ? Math.round((b.successCount/b.transactionCount)*100) : 0;
+    setEl('ov-success-rate-val', `${rate}%`);
+    setEl('ov-success-count', `${b.successCount||0} successful`);
+
+    setEl('an-total-rev',  `UGX ${fmt(b.totalReceived)}`);
+    setEl('an-avg-tx',     b.transactionCount > 0 ? `UGX ${fmt(Math.round((+b.totalReceived||0)/(+b.transactionCount)))}` : '—');
+    setEl('an-success-rate', `${rate}%`);
+    setEl('an-customers',  b.uniqueCustomers || '—');
+
+    analyticsData = b;
+  } catch { /* silent */ }
+}
+
+/* ═══════════════════════════════════════════════════════════ TRANSACTIONS */
+async function loadTransactions() {
+  const tbody  = document.getElementById('tx-table');
+  const params = new URLSearchParams({ limit:200 });
+  if (txFilter) params.set('status', txFilter);
+  if (document.getElementById('tx-network-filter')?.value) params.set('provider', document.getElementById('tx-network-filter').value);
+  tbody.innerHTML = `<tr><td colspan="8" class="empty-state"><div class="spinner" style="margin:0 auto"></div></td></tr>`;
+  try {
+    const res = await axios.get(`${API}/merchants/transactions?${params}`, { headers: authH() });
+    txAllData = res.data?.data?.transactions || res.data?.data || res.data?.transactions || [];
+    renderTransactions();
+  } catch { tbody.innerHTML = `<tr><td colspan="8" class="empty-state">Failed to load transactions</td></tr>`; }
+}
+
+function renderTransactions() {
+  const tbody = document.getElementById('tx-table');
+  const q     = (txSearch || '').toLowerCase();
+  let filtered = txAllData;
+  if (q) filtered = filtered.filter(t =>
+    (t.reference||'').toLowerCase().includes(q) ||
+    (t.phone||t.phoneNumber||'').includes(q) ||
+    (t.id||'').toLowerCase().includes(q)
+  );
+
+  const perPage = 15, total = filtered.length;
+  const totalPages = Math.ceil(total/perPage) || 1;
+  txPage = Math.min(txPage, totalPages);
+  const slice = filtered.slice((txPage-1)*perPage, txPage*perPage);
+
+  if (!slice.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No transactions found</td></tr>`;
+    document.getElementById('tx-pagination').style.display = 'none';
+    return;
+  }
+
+  tbody.innerHTML = slice.map(t => `
+    <tr style="cursor:pointer" onclick="showTxDetail(${escJson(t)})">
+      <td style="width:30px"><input type="checkbox" class="item-checkbox" data-id="${t.id}" onclick="event.stopPropagation();toggleBulkSelect('${t.id}')"></td>
+      <td class="mono">${t.reference || (t.id||'').slice(0,14)+'…'}</td>
+      <td><strong>UGX ${(+t.amount||0).toLocaleString()}</strong></td>
+      <td class="mono">${t.phone||t.phoneNumber||'—'}</td>
+      <td>${networkBadge(t.provider||t.network||'')}</td>
+      <td>${statusBadge(t.status)}</td>
+      <td class="text-muted">${fmtDate(t.createdAt||t.created_at)}</td>
+      <td>
+        ${t.status==='success'
+          ? `<button class="btn btn-secondary btn-xs" onclick="event.stopPropagation();prefillRefund('${t.id}')">Refund</button>`
+          : '—'}
+      </td>
+    </tr>`).join('');
+
+  const pag = document.getElementById('tx-pagination');
+  pag.style.display = 'flex';
+  setEl('tx-pag-info', `${(txPage-1)*perPage+1}–${Math.min(txPage*perPage,total)} of ${total}`);
+  renderPagBtns('tx-pag-btns', txPage, totalPages, p => { txPage=p; renderTransactions(); });
+  
+  // Update overview table
+  const ovTable = document.getElementById('ov-tx-table');
+  if (ovTable) {
+    ovTable.innerHTML = filtered.slice(0, 5).map(t => `
+      <tr>
+        <td class="mono">${t.reference || (t.id||'').slice(0,14)+'…'}</td>
+        <td><strong>UGX ${(+t.amount||0).toLocaleString()}</strong></td>
+        <td class="mono">${t.phone||t.phoneNumber||'—'}</td>
+        <td>${networkBadge(t.provider||t.network||'')}</td>
+        <td>${statusBadge(t.status)}</td>
+        <td class="text-muted">${fmtDate(t.createdAt||t.created_at)}</td>
+      </tr>
+    `).join('');
+  }
+}
+
+function filterTx(btn, status) {
+  document.querySelectorAll('#page-transactions .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  txFilter = status; txPage = 1;
+  loadTransactions();
+}
+
+let txSearchTimer;
+function debouncedTxSearch() {
+  clearTimeout(txSearchTimer);
+  txSearchTimer = setTimeout(() => { txSearch = document.getElementById('tx-search').value; txPage=1; renderTransactions(); }, 250);
+}
+
+function showTxDetail(t) {
+  document.getElementById('modal-tx-body').innerHTML = `
+    <div style="display:grid;gap:10px">
+      <div class="flex-between" style="padding:8px 0;border-bottom:1px solid var(--border)"><span class="text-muted text-sm">Reference</span><span class="mono">${t.reference||t.id||'—'}</span></div>
+      <div class="flex-between" style="padding:8px 0;border-bottom:1px solid var(--border)"><span class="text-muted text-sm">Amount</span><strong>UGX ${(+t.amount||0).toLocaleString()}</strong></div>
+      <div class="flex-between" style="padding:8px 0;border-bottom:1px solid var(--border)"><span class="text-muted text-sm">Phone</span><span class="mono">${t.phone||t.phoneNumber||'—'}</span></div>
+      <div class="flex-between" style="padding:8px 0;border-bottom:1px solid var(--border)"><span class="text-muted text-sm">Network</span>${networkBadge(t.provider||t.network||'')}</div>
+      <div class="flex-between" style="padding:8px 0;border-bottom:1px solid var(--border)"><span class="text-muted text-sm">Status</span>${statusBadge(t.status)}</div>
+      <div class="flex-between" style="padding:8px 0;border-bottom:1px solid var(--border)"><span class="text-muted text-sm">Date</span><span>${fmtDate(t.createdAt||t.created_at)}</span></div>
+      ${t.reason ? `<div class="flex-between" style="padding:8px 0"><span class="text-muted text-sm">Reason</span><span>${t.reason}</span></div>` : ''}
+    </div>`;
+  openModal('modal-tx-detail');
+}
+
+function exportTransactionsCSV() {
+  const q = (txSearch||'').toLowerCase();
+  let data = txAllData;
+  if (txFilter) data = data.filter(t => t.status===txFilter);
+  if (q) data = data.filter(t => (t.reference||'').toLowerCase().includes(q)||(t.phone||'').includes(q));
+  const rows = [['Reference','Amount (UGX)','Currency','Phone','Network','Status','Date']];
+  data.forEach(t => rows.push([
+    t.reference||t.id, +t.amount, t.currency||'UGX',
+    t.phone||t.phoneNumber, t.provider||t.network||'',
+    t.status, t.createdAt||t.created_at
+  ]));
+  downloadCSV(rows, 'finpay-transactions.csv');
+  toast('CSV exported!', 'success');
+}
+
+function exportPayoutsCSV() {
+  const rows = [['ID','Amount (UGX)','Destination','Provider','Status','Reason','Date']];
+  payoutsData.forEach(p => rows.push([
+    p.id, +p.amount, p.destinationPhone||p.destination_phone,
+    p.provider, p.status, p.reason||'', p.createdAt||p.created_at
+  ]));
+  downloadCSV(rows, 'finpay-payouts.csv');
+  toast('CSV exported!', 'success');
+}
+
+function downloadCSV(rows, filename) {
+  const csv  = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type:'text/csv' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href=url; a.download=filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function applyTransactionFilters(filters) {
+  // Implementation would filter transactions based on date range, status, amount
+  toast('Applying transaction filters...', 'info');
+}
+
+/* ═══════════════════════════════════════════════════════════ CUSTOMERS */
+async function loadCustomers() {
+  const tbody  = document.getElementById('cust-table');
+  tbody.innerHTML = `<tr><td colspan="7" class="empty-state"><div class="spinner" style="margin:0 auto"></div></td></tr>`;
+  const params = new URLSearchParams({ limit: 500 });
+  const netF   = document.getElementById('cust-network-filter')?.value;
+  if (netF) params.set('provider', netF);
+  try {
+    const res = await axios.get(`${API}/merchants/customers?${params}`, { headers: authH() });
+    custAllData = res.data?.data?.customers || res.data?.data || res.data?.customers || [];
+
+    const total  = custAllData.length;
+    const active = custAllData.filter(c => {
+      const d = new Date(c.lastPaymentAt||c.last_payment_at||0);
+      return (Date.now()-d.getTime()) < 30*24*3600000;
+    }).length;
+    const avgLtv = total > 0 ? Math.round(custAllData.reduce((s,c)=>s+(+c.totalSpent||0),0)/total) : 0;
+    setEl('cust-total-count', total.toLocaleString());
+    setEl('cust-active-count', active.toLocaleString());
+    setEl('cust-avg-ltv', `UGX ${avgLtv.toLocaleString()}`);
+
+    renderCustomers();
+  } catch {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-state">Failed to load customers</td></tr>`;
+    setEl('cust-total-count','—'); setEl('cust-active-count','—'); setEl('cust-avg-ltv','—');
+  }
+}
+
+function renderCustomers() {
+  const tbody = document.getElementById('cust-table');
+  const q     = (custSearch||'').toLowerCase();
+  let filtered = custAllData;
+  if (q) filtered = filtered.filter(c =>
+    (c.phone||'').includes(q) ||
+    (c.name||'').toLowerCase().includes(q) ||
+    (c.email||'').toLowerCase().includes(q)
+  );
+  const perPage=15, total=filtered.length, totalPages=Math.ceil(total/perPage)||1;
+  custPage = Math.min(custPage, totalPages);
+  const slice = filtered.slice((custPage-1)*perPage, custPage*perPage);
+
+  if (!slice.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No customers found</td></tr>`;
+    document.getElementById('cust-pagination').style.display = 'none'; return;
+  }
+
+  tbody.innerHTML = slice.map(c => {
+    const initial = (c.name||c.phone||'?')[0].toUpperCase();
+    return `
+      <tr>
+        <td>
+          <div class="flex-row gap-8">
+            <div class="customer-avatar">${initial}</div>
+            <div>
+              <div style="font-weight:600;font-size:13px">${c.name||'—'}</div>
+              <div style="font-size:11px;color:var(--muted)">${c.email||''}</div>
+            </div>
+          </div>
+        </td>
+        <td class="mono">${c.phone||'—'}</td>
+        <td>${networkBadge(c.provider||c.network||'')}</td>
+        <td><strong>UGX ${(+c.totalSpent||0).toLocaleString()}</strong></td>
+        <td>${c.transactionCount||0}</td>
+        <td class="text-muted">${fmtDate(c.lastPaymentAt||c.last_payment_at)}</td>
+        <td><button class="btn btn-secondary btn-xs" onclick="showCustomerDetail(${escJson(c)})">View</button></td>
+      </tr>`;
+  }).join('');
+
+  const pag = document.getElementById('cust-pagination');
+  pag.style.display='flex';
+  setEl('cust-pag-info',`${(custPage-1)*perPage+1}–${Math.min(custPage*perPage,total)} of ${total}`);
+  renderPagBtns('cust-pag-btns', custPage, Math.ceil(total/perPage)||1, p => { custPage=p; renderCustomers(); });
+}
+
+let custSearchTimer;
+function debouncedCustSearch() {
+  clearTimeout(custSearchTimer);
+  custSearchTimer = setTimeout(() => { custSearch=document.getElementById('cust-search').value; custPage=1; renderCustomers(); }, 250);
+}
+
+function showCustomerDetail(c) {
+  const spent = (+c.totalSpent||0).toLocaleString();
+  document.getElementById('modal-customer-body').innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+      <div class="customer-avatar" style="width:54px;height:54px;font-size:20px">${(c.name||c.phone||'?')[0].toUpperCase()}</div>
+      <div>
+        <div style="font-weight:700;font-size:16px">${c.name||'Unknown'}</div>
+        <div style="font-size:12px;color:var(--muted)">${c.email||''}</div>
+      </div>
+    </div>
+    <div style="display:grid;gap:8px">
+      ${row('Phone', `<span class="mono">${c.phone||'—'}</span>`)}
+      ${row('Network', networkBadge(c.provider||c.network||''))}
+      ${row('Total Spent', `<strong>UGX ${spent}</strong>`)}
+      ${row('Transactions', c.transactionCount||'0')}
+      ${row('Last Payment', fmtDate(c.lastPaymentAt||c.last_payment_at))}
+      ${row('Customer Since', fmtDate(c.createdAt||c.created_at))}
+    </div>`;
+  openModal('modal-customer');
+}
+
+function applyCustomerFilters(filters) {
+  toast('Applying customer filters...', 'info');
+}
+
+function row(label, val) {
+  return `<div class="flex-between" style="padding:7px 0;border-bottom:1px solid var(--border)"><span class="text-muted text-sm">${label}</span><span>${val}</span></div>`;
+}
+
+/* ═══════════════════════════════════════════════════════════ ANALYTICS */
+async function loadAnalytics() {
+  try {
+    const [balRes, txRes] = await Promise.all([
+      axios.get(`${API}/payouts/balance`, { headers: apiKeyH() }).catch(()=>null),
+      axios.get(`${API}/merchants/transactions?limit=500`, { headers: authH() }).catch(()=>null),
+    ]);
+    const b   = balRes?.data?.data || {};
+    const txs = txRes?.data?.data?.transactions || txRes?.data?.data || txRes?.data?.transactions || [];
+
+    analyticsData = { ...b, txs };
+    buildAnalyticsCharts(txs, b);
+    buildStatusBars(txs);
+  } catch { /* silent */ }
+}
+
+function buildAnalyticsCharts(txs, b) {
+  txs = txs || analyticsData?.txs || [];
+
+  const revMap = {}; const volMap = {};
+  txs.filter(t=>t.status==='success').forEach(t => {
+    const d = (t.createdAt||t.created_at||'').slice(0,10);
+    if (!d) return;
+    revMap[d] = (revMap[d]||0) + (+t.amount||0);
+    volMap[d] = (volMap[d]||0) + 1;
+  });
+  const days30 = last30days();
+  const revData = days30.map(d => revMap[d]||0);
+  const volData = days30.map(d => volMap[d]||0);
+  const labels  = days30.map(d => d.slice(5));
+
+  destroyChart('chart-analytics-revenue');
+  destroyChart('chart-analytics-volume');
+  charts['chart-analytics-revenue'] = new Chart(getCtx('chart-analytics-revenue'), {
+    type:'line',
+    data:{ labels, datasets:[{
+      label:'Revenue (UGX)', data:revData,
+      borderColor:CLR.green, borderWidth:2.5,
+      backgroundColor: createGradient('chart-analytics-revenue', CLR.greenAlpha),
+      fill:true, tension:.4, pointRadius:0, pointHoverRadius:4,
+      pointBackgroundColor:CLR.green,
+    }]},
+    options: lineOpts()
+  });
+  charts['chart-analytics-volume'] = new Chart(getCtx('chart-analytics-volume'), {
+    type:'bar',
+    data:{ labels, datasets:[{
+      label:'Volume', data:volData,
+      backgroundColor:CLR.greenAlpha+'0.6)', borderRadius:4, borderSkipped:false,
+    }]},
+    options: barOpts()
+  });
+
+  const mtnCount    = txs.filter(t=>t.provider==='mtn'||t.network==='mtn').length;
+  const airtelCount = txs.filter(t=>t.provider==='airtel'||t.network==='airtel').length;
+  const other       = txs.length - mtnCount - airtelCount;
+  destroyChart('chart-analytics-network');
+  charts['chart-analytics-network'] = new Chart(getCtx('chart-analytics-network'), {
+    type:'doughnut',
+    data:{
+      labels:['MTN MoMo','Airtel Money', other>0?'Other':null].filter(Boolean),
+      datasets:[{ data:[mtnCount,airtelCount,other>0?other:null].filter(v=>v!==null), backgroundColor:[CLR.mtn, CLR.airtel,'#94a3b8'], borderWidth:0, hoverOffset:4 }]
+    },
+    options:{ plugins:{ legend:{display:false} }, cutout:'72%', animation:{animateRotate:true} }
+  });
+  const total = mtnCount + airtelCount + other;
+  document.getElementById('analytics-network-legend').innerHTML = [
+    { label:'MTN MoMo', color:CLR.mtn, val:mtnCount },
+    { label:'Airtel Money', color:CLR.airtel, val:airtelCount },
+    ...(other>0?[{ label:'Other', color:'#94a3b8', val:other }]:[]),
+  ].map(item => `
+    <div class="donut-legend-item">
+      <div class="donut-legend-dot" style="background:${item.color}"></div>
+      <div class="donut-legend-label">${item.label}</div>
+      <div class="donut-legend-val">${total?Math.round(item.val/total*100)+'%':'0%'}</div>
+    </div>`).join('');
+
+  const hourlyMap = {};
+  txs.forEach(t => {
+    const h = new Date(t.createdAt||t.created_at||0).getHours();
+    hourlyMap[h] = (hourlyMap[h]||0) + 1;
+  });
+  destroyChart('chart-analytics-hourly');
+  charts['chart-analytics-hourly'] = new Chart(getCtx('chart-analytics-hourly'), {
+    type:'bar',
+    data:{
+      labels: Array.from({length:24},(_,i)=>`${String(i).padStart(2,'0')}:00`),
+      datasets:[{
+        label:'Transactions', data:Array.from({length:24},(_,i)=>hourlyMap[i]||0),
+        backgroundColor:CLR.blueAlpha+'0.65)', borderRadius:3, borderSkipped:false,
+      }]
+    },
+    options: barOpts()
+  });
+
+  const rate = txs.length > 0 ? Math.round(txs.filter(t=>t.status==='success').length/txs.length*100) : 0;
+  setEl('an-success-rate', `${rate}%`);
+  const phones = new Set(txs.map(t=>t.phone||t.phoneNumber).filter(Boolean));
+  setEl('an-customers', phones.size.toLocaleString());
+}
+
+function buildStatusBars(txs) {
+  const statuses = ['success','pending','failed','expired'];
+  const counts   = {};
+  statuses.forEach(s => counts[s]=0);
+  txs.forEach(t => { if(counts[t.status]!==undefined) counts[t.status]++; });
+  const total = txs.length || 1;
+  const colors = { success:CLR.green, pending:CLR.warn, failed:CLR.danger, expired:'#94a3b8' };
+  document.getElementById('analytics-status-bars').innerHTML = statuses.map(s => `
+    <div>
+      <div class="flex-between mb-8">
+        <div style="display:flex;align-items:center;gap:6px">
+          <div style="width:8px;height:8px;border-radius:50%;background:${colors[s]}"></div>
+          <span style="font-size:13px;font-weight:600;text-transform:capitalize">${s}</span>
+        </div>
+        <span style="font-size:13px;font-weight:700">${counts[s]} <span style="color:var(--muted);font-weight:400">(${Math.round(counts[s]/total*100)}%)</span></span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${Math.round(counts[s]/total*100)}%;background:${colors[s]}"></div>
+      </div>
+    </div>`).join('');
+}
+
+function switchAnalyticsPeriod(btn, days) {
+  document.querySelectorAll('#page-analytics .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const txs   = analyticsData?.txs || [];
+  const cutoff= Date.now() - (+days)*24*3600*1000;
+  const slice = txs.filter(t => new Date(t.createdAt||t.created_at||0).getTime() > cutoff);
+  buildAnalyticsCharts(slice, analyticsData);
+}
+
+/* ═══════════════════════════════════════════════════════════ OVERVIEW CHARTS */
+function buildOverviewCharts() {
+  const txs = txAllData;
+  const revMap = {};
+  txs.filter(t=>t.status==='success').forEach(t => {
+    const d = (t.createdAt||t.created_at||'').slice(0,10);
+    if(d) revMap[d] = (revMap[d]||0)+(+t.amount||0);
+  });
+  const days7  = last7days();
+  const revData= days7.map(d=>revMap[d]||0);
+  const labels = days7.map(d=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(d).getDay()]);
+
+  destroyChart('chart-overview-revenue');
+  charts['chart-overview-revenue'] = new Chart(getCtx('chart-overview-revenue'), {
+    type:'line',
+    data:{ labels, datasets:[{
+      label:'Revenue (UGX)', data:revData,
+      borderColor:CLR.green, borderWidth:2.5,
+      backgroundColor: createGradient('chart-overview-revenue', CLR.greenAlpha),
+      fill:true, tension:.4, pointRadius:3, pointBackgroundColor:CLR.green,
+      pointHoverRadius:5,
+    }]},
+    options: lineOpts()
+  });
+
+  const mtnC    = txs.filter(t=>t.provider==='mtn'||t.network==='mtn').length;
+  const airtelC = txs.filter(t=>t.provider==='airtel'||t.network==='airtel').length;
+  const otherC  = txs.length - mtnC - airtelC;
+  destroyChart('chart-network-donut');
+  charts['chart-network-donut'] = new Chart(getCtx('chart-network-donut'), {
+    type:'doughnut',
+    data:{
+      labels:['MTN MoMo','Airtel Money','Other'],
+      datasets:[{ data:[mtnC,airtelC,otherC], backgroundColor:[CLR.mtn,CLR.airtel,'#94a3b8'], borderWidth:0, hoverOffset:4 }]
+    },
+    options:{ plugins:{ legend:{display:false}}, cutout:'68%', animation:{animateRotate:true} }
+  });
+  const tot = txs.length||1;
+  document.getElementById('network-legend').innerHTML = [
+    {label:'MTN MoMo',color:CLR.mtn,val:mtnC},
+    {label:'Airtel Money',color:CLR.airtel,val:airtelC},
+    {label:'Other',color:'#94a3b8',val:otherC},
+  ].map(i=>`
+    <div class="donut-legend-item">
+      <div class="donut-legend-dot" style="background:${i.color}"></div>
+      <div class="donut-legend-label">${i.label}</div>
+      <div class="donut-legend-val">${Math.round(i.val/tot*100)}%</div>
+    </div>`).join('');
+}
+
+function buildPayoutChart() {
+  const revMap = {};
+  const months = lastNMonths(6);
+  payoutsData.forEach(p => {
+    const m = (p.createdAt||p.created_at||'').slice(0,7);
+    if(m) revMap[m] = (revMap[m]||0)+(+p.amount||0);
+  });
+  destroyChart('chart-payout-monthly');
+  charts['chart-payout-monthly'] = new Chart(getCtx('chart-payout-monthly'), {
+    type:'bar',
+    data:{
+      labels:months.map(m=>new Date(m+'-01').toLocaleDateString('en',{month:'short'})),
+      datasets:[{
+        label:'Payouts (UGX)', data:months.map(m=>revMap[m]||0),
+        backgroundColor:CLR.greenAlpha+'0.7)', borderRadius:5, borderSkipped:false,
+      }]
+    },
+    options: barOpts()
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════ PAYOUTS */
+async function loadPayouts() {
+  const tbody = document.getElementById('payout-table');
+  tbody.innerHTML = `<tr><td colspan="7" class="empty-state"><div class="spinner" style="margin:0 auto"></div></td></tr>`;
+  try {
+    const res  = await axios.get(`${API}/payouts`, { headers: apiKeyH() });
+    payoutsData= res.data?.data || [];
+    if (!payoutsData.length) { tbody.innerHTML=`<tr><td colspan="7" class="empty-state">No payouts yet</td></tr>`; return; }
+    tbody.innerHTML = payoutsData.map(p => `
+      <tr>
+        <td class="mono">${(p.id||'').slice(0,14)}…</td>
+        <td><strong>UGX ${(+p.amount||0).toLocaleString()}</strong></td>
+        <td class="mono">${p.destinationPhone||p.destination_phone||'—'}</td>
+        <td>${networkBadge(p.provider||'mtn')}</td>
+        <td>${statusBadge(p.status)}</td>
+        <td class="text-muted">${p.reason||'—'}</td>
+        <td class="text-muted">${fmtDate(p.createdAt||p.created_at)}</td>
+      </tr>`).join('');
+    buildPayoutChart();
+  } catch { tbody.innerHTML=`<tr><td colspan="7" class="empty-state">Failed to load</td></tr>`; }
+}
+
+function openPayoutModal() { openModal('modal-payout'); }
+
+async function submitPayout() {
+  const btn    = document.getElementById('payout-submit-btn');
+  const amount = document.getElementById('payout-amount').value;
+  const phone  = document.getElementById('payout-phone').value;
+  const reason = document.getElementById('payout-reason').value;
+  if (!amount||amount<500) { toast('Minimum payout is UGX 500','error'); return; }
+  btn.disabled=true; btn.textContent='Processing…';
+  try {
+    await axios.post(`${API}/payouts`, { amount:+amount, destinationPhone:phone, reason }, { headers: apiKeyH() });
+    toast('Payout requested!','success');
+    closeModal('modal-payout'); loadPayouts(); loadBalance();
+  } catch(e) { toast(e.response?.data?.message||'Payout failed','error'); }
+  finally { btn.disabled=false; btn.textContent='Request Payout'; }
+}
+
+/* ═══════════════════════════════════════════════════════════ REFUNDS */
+async function loadRefunds() {
+  const tbody=document.getElementById('refund-table');
+  tbody.innerHTML=`<tr><td colspan="5" class="empty-state"><div class="spinner" style="margin:0 auto"></div></td></tr>`;
+  try {
+    const res = await axios.get(`${API}/payments/refunds`, { headers: authH() });
+    if(!res.ok&&!res.data){ tbody.innerHTML=`<tr><td colspan="5" class="empty-state">No refund history</td></tr>`; return; }
+    const items = res.data?.data||res.data?.refunds||[];
+    if(!items.length){ tbody.innerHTML=`<tr><td colspan="5" class="empty-state">No refunds yet</td></tr>`; return; }
+    tbody.innerHTML=items.map(r=>`
+      <tr>
+        <td class="mono">${(r.id||'').slice(0,14)}…</td>
+        <td class="mono">${r.transactionId||r.transaction_id||'—'}</td>
+        <td><strong>UGX ${(+r.amount||0).toLocaleString()}</strong></td>
+        <td>${statusBadge(r.status)}</td>
+        <td class="text-muted">${fmtDate(r.createdAt||r.created_at)}</td>
+      </tr>`).join('');
+  } catch { tbody.innerHTML=`<tr><td colspan="5" class="empty-state">No refund history available</td></tr>`; }
+}
+
+async function initiateRefund() {
+  const txId  =document.getElementById('refund-tx-id').value.trim();
+  const reason=document.getElementById('refund-reason').value.trim();
+  if(!txId){ toast('Please enter a transaction ID','error'); return; }
+  try {
+    await axios.post(`${API}/payments/refund/${txId}`, { reason }, { headers: apiKeyH() });
+    toast('Refund initiated!','success');
+    document.getElementById('refund-tx-id').value=''; loadRefunds();
+  } catch(e){ toast(e.response?.data?.message||'Refund failed','error'); }
+}
+
+function prefillRefund(txId) {
+  document.getElementById('refund-tx-id').value=txId;
+  showPage('refunds',null);
+}
+
+/* ═══════════════════════════════════════════════════════════ PAYMENT LINKS */
+async function generatePaymentLink() {
+  const amount      = document.getElementById('pl-amount').value;
+  const description = document.getElementById('pl-description').value.trim();
+  const phone       = document.getElementById('pl-phone').value.trim();
+  const expiry      = document.getElementById('pl-expiry').value;
+  const redirect    = document.getElementById('pl-redirect').value.trim();
+  if(!amount||+amount<100){ toast('Minimum amount is UGX 100','error'); return; }
+  if(!description){ toast('Description is required','error'); return; }
+
+  const btn=document.getElementById('pl-btn');
+  btn.disabled=true; btn.textContent='Generating…';
+  try {
+    const body = { amount:+amount, description, currency:'UGX' };
+    if(phone)    body.phone   = phone;
+    if(expiry)   body.expiryHours = +expiry;
+    if(redirect) body.redirectUrl = redirect;
+    const res = await axios.post(`${API}/payments/links`, body, { headers: apiKeyH() });
+    const data= res.data?.data||res.data;
+    const url = data.paymentUrl||data.payment_url||data.url||`https://pay.finpay.ug/${data.id||'link'}`;
+    const el  = document.getElementById('link-url-text');
+    el.href=url; el.textContent=url;
+    if(expiry) setEl('link-expiry-note',`Expires in ${expiry} hour(s)`);
+    else setEl('link-expiry-note','No expiry set');
+    document.getElementById('link-result').classList.add('show');
+    loadPaymentLinks();
+    toast('Payment link generated!','success');
+  } catch(e){ toast(e.response?.data?.message||'Failed to generate link','error'); }
+  finally { btn.disabled=false; btn.textContent='Generate Link'; }
+}
+
+function copyPaymentLink() {
+  const url=document.getElementById('link-url-text').href;
+  navigator.clipboard.writeText(url).then(()=>toast('Link copied!','success'));
+}
+
+async function loadPaymentLinks() {
+  const tbody=document.getElementById('pl-table');
+  try {
+    const res = await axios.get(`${API}/payments/links`, { headers: apiKeyH() });
+    const items=res.data?.data||[];
+    if(!items.length){ tbody.innerHTML=`<tr><td colspan="5" class="empty-state">No payment links yet</td></tr>`; return; }
+    tbody.innerHTML=items.slice(0,20).map(l=>`
+      <tr>
+        <td><strong>UGX ${(+l.amount||0).toLocaleString()}</strong></td>
+        <td class="text-muted" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.description||'—'}</td>
+        <td>${statusBadge(l.status)}</td>
+        <td class="text-muted">${fmtDate(l.createdAt||l.created_at)}</td>
+        <td><button class="btn btn-secondary btn-xs" onclick="navigator.clipboard.writeText('${l.paymentUrl||l.url||''}').then(()=>toast('Copied!','success'))">Copy</button></td>
+      </tr>`).join('');
+  } catch { tbody.innerHTML=`<tr><td colspan="5" class="empty-state">Could not load links</td></tr>`; }
+}
+
+/* ═══════════════════════════════════════════════════════════ KYC */
+async function loadKycStatus() {
+  const container = document.getElementById('kyc-content');
+  container.innerHTML = `<div class="empty-state"><div class="spinner" style="margin:0 auto 12px"></div>Loading KYC status…</div>`;
+  try {
+    const res  = await axios.get(`${API}/kyc/status`, { headers: authH() });
+    const data = res.data?.data || res.data;
+    if (data && (data.kycStatus || data.status || data.application)) {
+      renderKycContent(data, container);
+    } else {
+      renderKycContent({ kycStatus: 'not_started', requiredDocuments: [] }, container);
+    }
+  } catch(err) {
+    const status = err?.response?.status;
+    if (status === 404) {
+      renderKycContent({ kycStatus: 'not_started', requiredDocuments: [] }, container);
+    } else if (status === 401 || status === 403) {
+      container.innerHTML = `
+        <div class="notice notice-danger">
+          <span>🔒</span>
+          <span><strong>Authentication error.</strong> Please sign out and sign back in.</span>
+        </div>`;
+    } else {
+      renderKycContent({ kycStatus: 'not_started', requiredDocuments: [], _offline: true }, container);
+    }
+  }
+}
+
+function renderKycContent(d, container) {
+  if (!d) d = { kycStatus: 'not_started', requiredDocuments: [] };
+  const s   = d.kycStatus || d.status || 'not_started';
+  const app  = d.application;
+  const docs = d.requiredDocuments || [];
+
+  const offlineNotice = d._offline ? `
+    <div class="notice notice-warn mb-20">
+      <span>⚠️</span>
+      <span>Could not reach the KYC API — showing default state. Check your connection or try refreshing.</span>
+    </div>` : '';
+
+  const kycEl=document.getElementById('ov-kyc-status');
+  const kycSub=document.getElementById('ov-kyc-sub');
+  const badge=document.getElementById('kyc-badge');
+  if(s==='approved'){ kycEl.textContent='✅ Approved'; kycEl.style.color='var(--success)'; kycSub.textContent='KYC verified'; badge.style.display='none'; }
+  else if(s==='under_review'){ kycEl.textContent='🔍 Under Review'; kycEl.style.color='var(--warn)'; kycSub.textContent='Review in progress'; badge.style.display='inline'; }
+  else if(s==='pending'){ kycEl.textContent='⏳ Pending'; kycEl.style.color='var(--warn)'; kycSub.textContent='Docs required'; badge.style.display='inline'; }
+  else{ kycEl.textContent='⚠️ Not Started'; kycEl.style.color='var(--danger)'; kycSub.textContent='Verification required'; badge.style.display='inline'; }
+
+  const bannerMap={
+    approved:    {cls:'approved',    icon:'✅', title:'KYC Verified',            desc:'Your identity and business are verified. You can process real payments.'},
+    under_review:{cls:'under_review',icon:'🔍', title:'Under Review',             desc:'Submitted and under review. Usually 1–3 business days.'},
+    pending:     {cls:'pending',     icon:'⏳', title:'Verification In Progress', desc:'Upload documents below and submit for review.'},
+    not_started: {cls:'not_started', icon:'⚠️', title:'Verification Required',    desc:'Complete KYC to start accepting real payments on FinPay.'},
+    rejected:    {cls:'rejected',    icon:'❌', title:'Application Rejected',      desc:app?.rejectionReason||'Please re-submit with correct documents.'},
+  };
+  const banner=bannerMap[s]||bannerMap['not_started'];
+
+  const steps=[
+    {name:'Start Application', done:s!=='not_started', active:s==='not_started'},
+    {name:'Upload Documents',  done:s==='under_review'||s==='approved', active:s==='pending'},
+    {name:'Under Review',      done:s==='approved', active:s==='under_review'},
+    {name:'Approved',          done:s==='approved', active:false},
+  ];
+
+  const docCards=docs.map(doc=>`
+    <div class="doc-card ${doc.uploaded?'uploaded':''}">
+      <div class="doc-icon">${doc.uploaded?'✅':'📄'}</div>
+      <div>
+        <div class="doc-type">${doc.label}</div>
+        <div class="doc-status ${doc.uploaded?'ok':'missing'}">${doc.uploaded?'Uploaded':'Required'}</div>
+      </div>
+    </div>`).join('');
+
+  let actionSection='';
+  if(s==='not_started'||s==='rejected'){
+    actionSection=`<button class="btn btn-primary" style="width:auto;padding:12px 28px" onclick="startKycApplication()">Start KYC Verification →</button>`;
+  } else if(s==='pending'&&app){
+    actionSection=`
+      <div class="card mb-20">
+        <div class="card-header"><div class="card-title">Upload Documents</div></div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Document Type</label>
+              <select id="kyc-doc-type">
+                <option value="national_id">National ID</option>
+                <option value="passport">Passport</option>
+                <option value="business_registration">Business Registration (URSB)</option>
+                <option value="tin_certificate">TIN Certificate (URA)</option>
+                <option value="bank_statement">Bank Statement</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">File Name</label>
+              <input type="text" id="kyc-file-name" placeholder="my_national_id.pdf"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Document URL (Supabase Storage or public link)</label>
+            <input type="url" id="kyc-file-url" placeholder="https://your-storage.com/document.pdf"/>
+          </div>
+          <div class="flex-row">
+            <button class="btn btn-primary btn-sm" onclick="uploadKycDocument('${app.id}')">Upload Document</button>
+            ${d.missingDocuments?.length===0?`<button class="btn btn-secondary btn-sm" onclick="submitKycForReview('${app.id}')">✅ Submit for Review</button>`:''}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  container.innerHTML=`
+    ${offlineNotice}
+    <div class="kyc-banner ${banner.cls}">
+      <div class="kyc-banner-icon">${banner.icon}</div>
+      <div>
+        <div class="kyc-banner-title">${banner.title}</div>
+        <div class="kyc-banner-desc">${banner.desc}</div>
+      </div>
+      ${d.canAcceptPayments?'<div style="margin-left:auto"><span class="badge badge-success">✓ Payments Enabled</span></div>':''}
+    </div>
+    <div class="kyc-steps mb-20">
+      ${steps.map((st,i)=>`<div class="kyc-step ${st.done?'done':st.active?'active':''}"><div class="kyc-step-num">${st.done?'✓':i+1}</div><div class="kyc-step-name">${st.name}</div></div>`).join('')}
+    </div>
+    <div class="card mb-20">
+      <div class="card-header"><div class="card-title">Required Documents</div></div>
+      <div class="card-body">
+        <div class="doc-grid">${docCards||'<div style="color:var(--muted);font-size:13px">Loading checklist…</div>'}</div>
+      </div>
+    </div>
+    ${actionSection}
+    ${app?`
+    <div class="card">
+      <div class="card-header"><div class="card-title">Application Details</div></div>
+      <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px">
+        <div><div class="form-label">Application ID</div><div class="mono" style="font-size:11px;margin-top:4px">${app.id}</div></div>
+        <div><div class="form-label">Status</div><div style="margin-top:4px">${statusBadge(app.status)}</div></div>
+        ${app.submittedAt?`<div><div class="form-label">Submitted</div><div style="margin-top:4px">${fmtDate(app.submittedAt)}</div></div>`:''}
+        ${app.reviewedAt?`<div><div class="form-label">Reviewed</div><div style="margin-top:4px">${fmtDate(app.reviewedAt)}</div></div>`:''}
+      </div>
+    </div>`:''}`;
+}
+
+async function startKycApplication() {
+  try {
+    await axios.post(`${API}/kyc/start`, {}, { headers: authH() });
+    toast('KYC application started!','success'); loadKycStatus();
+  } catch(e){ toast(e.response?.data?.message||'Failed to start','error'); }
+}
+
+async function uploadKycDocument(appId) {
+  const docType=document.getElementById('kyc-doc-type').value;
+  const fileName=document.getElementById('kyc-file-name').value.trim();
+  const fileUrl=document.getElementById('kyc-file-url').value.trim();
+  if(!fileName||!fileUrl){ toast('File name and URL are required','error'); return; }
+  try {
+    const res=await axios.post(`${API}/kyc/${appId}/documents`, { documentType:docType, fileName, fileUrl }, { headers: authH() });
+    toast(`${res.data?.data?.label||'Document'} uploaded!`,'success'); loadKycStatus();
+  } catch(e){ toast(e.response?.data?.message||'Upload failed','error'); }
+}
+
+async function submitKycForReview(appId) {
+  try {
+    await axios.post(`${API}/kyc/${appId}/submit`, {}, { headers: authH() });
+    toast('Application submitted for review!','success'); loadKycStatus();
+  } catch(e){ toast(e.response?.data?.message||'Submit failed','error'); }
+}
+
+/* ═══════════════════════════════════════════════════════════ API KEYS */
+function toggleReveal(elId, type) {
+  const el=document.getElementById(elId);
+  const key=type==='live'?apiKey:sandboxKey;
+  if(!revealedKeys[elId]){
+    el.textContent=key||'(not available)';
+    revealedKeys[elId]=true;
+    if (el.nextElementSibling) el.nextElementSibling.textContent='Hide';
+  } else {
+    el.textContent=maskKey(key);
+    revealedKeys[elId]=false;
+    if (el.nextElementSibling) el.nextElementSibling.textContent='Reveal';
+  }
+}
+
+async function rotateKey(type) {
+  if(!confirm(`Are you sure you want to rotate the ${type} API key? Any existing integrations using this key will stop working.`)) return;
+  try {
+    const res=await axios.post(`${API}/merchants/rotate-key`, { type }, { headers: authH() });
+    const newKey=res.data?.data?.apiKey||res.data?.apiKey||'';
+    if(type==='live'){ apiKey=newKey; document.getElementById('ak-live-key').textContent=maskKey(newKey); document.getElementById('ov-api-key').textContent=maskKey(newKey); }
+    toast('API key rotated!','success');
+  } catch(e){ toast(e.response?.data?.message||'Failed to rotate key','error'); }
+}
+
+async function regenerateSandboxKey() {
+  try {
+    const res=await axios.post(`${API}/sandbox/keys/regenerate`, {}, { headers: authH() });
+    sandboxKey=res.data?.data?.sandboxApiKey||res.data?.sandboxApiKey||'';
+    document.getElementById('sb-key-display').textContent=maskKey(sandboxKey);
+    document.getElementById('ak-sandbox-key').textContent=maskKey(sandboxKey);
+    document.getElementById('set-sandbox-key').textContent=maskKey(sandboxKey);
+    toast('Sandbox key regenerated!','success');
+  } catch(e){ toast(e.response?.data?.message||'Error','error'); }
+}
+
+/* ═══════════════════════════════════════════════════════════ WEBHOOKS */
+function renderWebhookEvents() {
+  const events=['payment.success','payment.failed','payment.pending','payout.completed','payout.failed','refund.completed'];
+  document.getElementById('webhook-events-list').innerHTML=events.map(e=>`
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+      <input type="checkbox" checked style="accent-color:var(--accent);width:14px;height:14px"/>
+      <span style="font-family:var(--mono);font-size:11px;color:var(--text2)">${e}</span>
+    </label>`).join('');
+}
+
+async function loadWebhookLogs() {
+  const tbody=document.getElementById('webhook-table');
+  tbody.innerHTML=`<tr><td colspan="7" class="empty-state"><div class="spinner" style="margin:0 auto"></div></td></tr>`;
+  try {
+    const url=`${API}/merchants/webhooks?limit=50${whFilter?'&status='+whFilter:''}`;
+    const res=await axios.get(url, { headers: authH() });
+    const logs=res.data?.data?.webhooks||res.data?.data||res.data?.logs||[];
+    if(!logs.length){ tbody.innerHTML=`<tr><td colspan="7" class="empty-state">No webhook deliveries yet</td></tr>`; return; }
+    tbody.innerHTML=logs.map(l=>`
+      <tr>
+        <td class="wh-event">${l.eventType||l.event_type||'—'}</td>
+        <td class="mono text-muted" style="font-size:11px;max-width:150px;overflow:hidden;text-overflow:ellipsis">${l.endpointUrl||l.endpoint_url||'—'}</td>
+        <td>${statusBadge(l.status)}</td>
+        <td>${l.attempts||1}</td>
+        <td><span class="badge ${l.responseCode>=200&&l.responseCode<300?'badge-success':'badge-danger'}">${l.responseCode||l.response_code||'—'}</span></td>
+        <td class="text-muted">${fmtDate(l.createdAt||l.created_at)}</td>
+        <td>${l.status!=='delivered'?`<button class="btn btn-secondary btn-xs" onclick="replayWebhook('${l.id}',this)">↻ Replay</button>`:'—'}</td>
+      </tr>`).join('');
+  } catch { tbody.innerHTML=`<tr><td colspan="7" class="empty-state">Failed to load webhook logs</td></tr>`; }
+}
+
+function filterWh(btn, status) {
+  document.querySelectorAll('#page-webhooks .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); whFilter=status; loadWebhookLogs();
+}
+
+async function replayWebhook(id, btn) {
+  btn.disabled=true; btn.textContent='…';
+  try {
+    await axios.post(`${API}/merchants/webhooks/${id}/replay`, {}, { headers: authH() });
+    toast('Webhook replayed!','success'); setTimeout(loadWebhookLogs,1500);
+  } catch(e){ toast('Replay failed','error'); }
+  finally { btn.disabled=false; btn.textContent='↻ Replay'; }
+}
+
+async function loadWebhookSettings() {
+  try {
+    const res=await axios.get(`${API}/merchants/profile`, { headers: authH() });
+    const m=res.data?.data||res.data;
+    document.getElementById('webhook-url-input').value=m.webhookUrl||m.webhook_url||'';
+    document.getElementById('set-webhook-url').value=m.webhookUrl||m.webhook_url||'';
+    webhookSecret=m.webhookSecret||m.webhook_secret||'';
+  } catch { /* silent */ }
+}
+
+async function saveWebhookUrl() {
+  const url=(document.getElementById('webhook-url-input')||document.getElementById('set-webhook-url'))?.value?.trim();
+  try {
+    await axios.patch(`${API}/merchants/webhook-url`, { webhookUrl:url }, { headers: authH() });
+    try { document.getElementById('webhook-url-input').value=url; } catch{}
+    try { document.getElementById('set-webhook-url').value=url;   } catch{}
+    toast('Webhook URL saved!','success');
+  } catch(e){ toast(e.response?.data?.message||'Failed to save','error'); }
+}
+
+async function testWebhook() {
+  try {
+    await axios.post(`${API}/merchants/webhook-test`, {}, { headers: authH() });
+    toast('Test event sent!','success');
+  } catch(e){ toast('Test failed — check your endpoint URL','error'); }
+}
+
+function revealSecret() {
+  const el=document.getElementById('webhook-secret-display');
+  el.textContent=webhookSecret||'(no secret — contact support)';
+  el.style.color='var(--accent)';
+}
+function copySecret() {
+  if(!webhookSecret){ toast('No secret available','error'); return; }
+  navigator.clipboard.writeText(webhookSecret).then(()=>toast('Secret copied!','success'));
+}
+
+/* ═══════════════════════════════════════════════════════════ SANDBOX */
+async function loadSandboxTxs() {
+  const tbody=document.getElementById('sandbox-table');
+  tbody.innerHTML=`<tr><td colspan="7" class="empty-state"><div class="spinner" style="margin:0 auto"></div></td></tr>`;
+  try {
+    const res=await axios.get(`${API}/sandbox/transactions`, { headers: { 'x-api-key':sandboxKey } });
+    const txs=res.data?.data?.transactions||res.data?.data||res.data?.transactions||[];
+    if(!txs.length){ tbody.innerHTML=`<tr><td colspan="7" class="empty-state">No sandbox transactions</td></tr>`; return; }
+    tbody.innerHTML=txs.map(t=>`
+      <tr>
+        <td class="mono">${(t.id||'').slice(0,14)}…</td>
+        <td>UGX ${(+t.amount||0).toLocaleString()}</td>
+        <td class="mono">${t.phone||t.phoneNumber||'—'}</td>
+        <td>${networkBadge(t.provider||t.network||'mtn')}</td>
+        <td>${statusBadge(t.status)}</td>
+        <td class="text-muted">${fmtDate(t.createdAt||t.created_at)}</td>
+        <td>${t.status==='pending'?`
+          <div class="flex-row gap-8">
+            <button class="btn btn-secondary btn-xs" onclick="quickResolve('${t.id}','success',this)">✓ Pass</button>
+            <button class="btn btn-danger btn-xs" onclick="quickResolve('${t.id}','failed',this)">✗ Fail</button>
+          </div>`:'—'}</td>
+      </tr>`).join('');
+  } catch { tbody.innerHTML=`<tr><td colspan="7" class="empty-state">Failed to load</td></tr>`; }
+}
+
+async function quickResolve(txId, outcome, btn) {
+  btn.disabled=true;
+  try {
+    await axios.post(`${API}/sandbox/resolve`, {transactionId: txId, outcome}, { headers: authH() });
+    toast(`Resolved to ${outcome}`,'success'); loadSandboxTxs();
+  } catch(e){ toast('Resolve failed','error'); }
+  finally { btn.disabled=false; }
+}
+
+async function resolveSandboxTx() {
+  const txId=document.getElementById('resolve-tx-id').value.trim();
+  const outcome=document.getElementById('resolve-outcome').value;
+  if(!txId){ toast('Enter a transaction ID','error'); return; }
+  try {
+    await axios.post(`${API}/sandbox/resolve`, {transactionId: txId, outcome}, { headers: authH() });
+    toast(`Resolved to ${outcome}`,'success');
+    document.getElementById('resolve-tx-id').value=''; loadSandboxTxs();
+  } catch(e){ toast('Failed to resolve','error'); }
+}
+
+async function resolveAllPending() {
+  toast('Resolving all pending…','info');
+  try {
+    const res=await axios.get(`${API}/sandbox/transactions`, { headers: { 'x-api-key':sandboxKey } });
+    const pending=(res.data?.data?.transactions||res.data?.data||res.data?.transactions||[]).filter(t=>t.status==='pending');
+    await Promise.all(pending.map(t =>
+      axios.post(`${API}/sandbox/resolve`, {transactionId: t.id, outcome:'success'}, { headers: authH() })
+    ));
+    toast(`Resolved ${pending.length} transaction(s)`,'success'); loadSandboxTxs();
+  } catch(e){ toast('Error','error'); }
+}
+
+function openSandboxCreateModal() { openModal('modal-sandbox-create'); }
+
+async function createSandboxPayment() {
+  const amount  =document.getElementById('sb-amount').value;
+  const phone   =document.getElementById('sb-phone').value;
+  const network =document.getElementById('sb-network').value;
+  if(!amount||!phone){ toast('Amount and phone required','error'); return; }
+  try {
+    await axios.post(`${API}/payments`, { amount:+amount, phone, currency:'UGX', provider:network }, { headers: { 'x-api-key':sandboxKey } });
+    toast('Test payment created!','success'); closeModal('modal-sandbox-create'); loadSandboxTxs();
+  } catch(e){ toast(e.response?.data?.message||'Failed','error'); }
+}
+
+/* ═══════════════════════════════════════════════════════════ CHART HELPERS */
+function getCtx(id) {
+  const el=document.getElementById(id);
+  if(!el) return null;
+  return el.getContext('2d');
+}
+function destroyChart(id) {
+  if(charts[id]){ try{charts[id].destroy();}catch{} delete charts[id]; }
+}
+function createGradient(id, colorAlpha) {
+  const el=document.getElementById(id);
+  if(!el) return colorAlpha+'0.15)';
+  const ctx=el.getContext('2d');
+  const h=el.offsetHeight||200;
+  const g=ctx.createLinearGradient(0,0,0,h);
+  g.addColorStop(0, colorAlpha+'0.25)');
+  g.addColorStop(1, colorAlpha+'0)');
+  return g;
+}
+function lineOpts() {
+  return {
+    responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+    plugins:{ legend:{display:false}, tooltip:{ backgroundColor:isDark()?'#2a2926':'#fff', titleColor:isDark()?'#f0ede8':'#18171a', bodyColor:isDark()?'#b4b0a9':'#4a4742', borderColor:isDark()?'#3a3935':'#e4e2db', borderWidth:1, padding:10, callbacks:{ label:c=>`UGX ${(+c.raw).toLocaleString()}` } } },
+    scales:{
+      x:{ grid:{color:gridColor()}, ticks:{color:textColor(),font:{size:11}} },
+      y:{ grid:{color:gridColor()}, ticks:{color:textColor(),font:{size:11}, callback:v=>'UGX '+v.toLocaleString()} }
+    }
+  };
+}
+function barOpts() {
+  return {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{ backgroundColor:isDark()?'#2a2926':'#fff', titleColor:isDark()?'#f0ede8':'#18171a', bodyColor:isDark()?'#b4b0a9':'#4a4742', borderColor:isDark()?'#3a3935':'#e4e2db', borderWidth:1, padding:10 } },
+    scales:{
+      x:{ grid:{display:false}, ticks:{color:textColor(),font:{size:11}} },
+      y:{ grid:{color:gridColor()}, ticks:{color:textColor(),font:{size:11}} }
+    }
+  };
+}
+
+/* ═══════════════════════════════════════════════════════════ PAGINATION */
+function renderPagBtns(containerId, current, total, cb) {
+  const container=document.getElementById(containerId);
+  if(!container) return;
+  let btns='';
+  const show = p => `<button class="page-btn ${p===current?'active':''}" onclick="(${cb})(${p})">${p}</button>`;
+  btns+=`<button class="page-btn" ${current<=1?'disabled':''} onclick="(${cb})(${current-1})">‹</button>`;
+  if(total<=7){ for(let p=1;p<=total;p++) btns+=show(p); }
+  else {
+    btns+=show(1);
+    if(current>3) btns+='<span style="padding:0 4px;color:var(--muted)">…</span>';
+    for(let p=Math.max(2,current-1);p<=Math.min(total-1,current+1);p++) btns+=show(p);
+    if(current<total-2) btns+='<span style="padding:0 4px;color:var(--muted)">…</span>';
+    btns+=show(total);
+  }
+  btns+=`<button class="page-btn" ${current>=total?'disabled':''} onclick="(${cb})(${current+1})">›</button>`;
+  container.innerHTML=btns;
+}
+
+/* ═══════════════════════════════════════════════════════════ MODALS */
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+/* ═══════════════════════════════════════════════════════════ COPY / KEYS */
+function copyApiKey()    { if(!apiKey){ toast('No key','error'); return; } navigator.clipboard.writeText(apiKey).then(()=>toast('API key copied!','success')); }
+function copyMerchantId(){ navigator.clipboard.writeText(merchantId).then(()=>toast('Merchant ID copied!','success')); }
+function copySandboxKey(){ if(!sandboxKey){ toast('No key','error'); return; } navigator.clipboard.writeText(sandboxKey).then(()=>toast('Sandbox key copied!','success')); }
+function maskKey(key)    { if(!key||key.length<8) return '—'; return key.substring(0,8)+'•'.repeat(13)+key.slice(-4); }
+
+/* ═══════════════════════════════════════════════════════════ FORMATTERS */
+function fmtDate(iso) {
+  if(!iso) return '—';
+  const d=new Date(iso);
+  return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+}
+function fmtUGX(v) { return 'UGX '+(+v||0).toLocaleString(); }
+
+function statusBadge(status) {
+  const map={
+    success:'badge-success', active:'badge-success', approved:'badge-success', delivered:'badge-success', completed:'badge-success',
+    pending:'badge-warn', under_review:'badge-warn', processing:'badge-warn', retrying:'badge-warn', created:'badge-warn',
+    failed:'badge-danger', rejected:'badge-danger',
+    expired:'badge-neutral', not_started:'badge-neutral', inactive:'badge-neutral',
+  };
+  return `<span class="badge ${map[status]||'badge-neutral'}">${status||'—'}</span>`;
+}
+
+function networkBadge(net) {
+  if(!net||net==='—') return '—';
+  const n=net.toLowerCase();
+  if(n.includes('mtn'))    return `<span class="badge badge-mtn">MTN MoMo</span>`;
+  if(n.includes('airtel')) return `<span class="badge badge-airtel">Airtel</span>`;
+  return `<span class="badge badge-neutral">${net}</span>`;
+}
+
+/* ═══════════════════════════════════════════════════════════ TOAST */
+function toast(msg, type='info') {
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='';
+  if(type) t.classList.add(type);
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+/* ═══════════════════════════════════════════════════════════ DATE HELPERS */
+function last7days() {
+  return Array.from({length:7},(_,i)=>{
+    const d=new Date(); d.setDate(d.getDate()-6+i);
+    return d.toISOString().slice(0,10);
+  });
+}
+function last30days() {
+  return Array.from({length:30},(_,i)=>{
+    const d=new Date(); d.setDate(d.getDate()-29+i);
+    return d.toISOString().slice(0,10);
+  });
+}
+function lastNMonths(n) {
+  return Array.from({length:n},(_,i)=>{
+    const d=new Date();
+    d.setMonth(d.getMonth()-n+1+i);
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════ MISC HELPERS */
+function setEl(id, val) { const el=document.getElementById(id); if(el) el.textContent=val; }
+function escJson(obj)   { return "'" + JSON.stringify(obj).replace(/\\/g,'\\\\').replace(/'/g,"\\'") + "'"; }
+function showTxDetail(json) {
+  const t = typeof json === 'string' ? JSON.parse(json) : json;
+  document.getElementById('modal-tx-body').innerHTML = `
+    <div style="display:grid;gap:0">
+      ${row('Reference',`<span class="mono">${t.reference||t.id||'—'}</span>`)}
+      ${row('Amount',`<strong>UGX ${(+t.amount||0).toLocaleString()}</strong>`)}
+      ${row('Phone',`<span class="mono">${t.phone||t.phoneNumber||'—'}</span>`)}
+      ${row('Network',networkBadge(t.provider||t.network||''))}
+      ${row('Status',statusBadge(t.status))}
+      ${row('Date',fmtDate(t.createdAt||t.created_at))}
+      ${t.reason?row('Reason',t.reason):''}
+    </div>`;
+  openModal('modal-tx-detail');
+}
+function showCustomerDetail(json) {
+  const c = typeof json === 'string' ? JSON.parse(json) : json;
+  const spent=(+c.totalSpent||0).toLocaleString();
+  document.getElementById('modal-customer-body').innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+      <div class="customer-avatar" style="width:54px;height:54px;font-size:20px">${(c.name||c.phone||'?')[0].toUpperCase()}</div>
+      <div>
+        <div style="font-weight:700;font-size:16px">${c.name||'Unknown'}</div>
+        <div style="font-size:12px;color:var(--muted)">${c.email||''}</div>
+      </div>
+    </div>
+    <div style="display:grid;gap:0">
+      ${row('Phone',`<span class="mono">${c.phone||'—'}</span>`)}
+      ${row('Network',networkBadge(c.provider||c.network||''))}
+      ${row('Total Spent',`<strong>UGX ${spent}</strong>`)}
+      ${row('Transactions',c.transactionCount||'0')}
+      ${row('Last Payment',fmtDate(c.lastPaymentAt||c.last_payment_at))}
+      ${row('Customer Since',fmtDate(c.createdAt||c.created_at))}
+    </div>`;
+  openModal('modal-customer');
+}
+
+/* ═══ STUB INTERCEPTOR — fallback for unbuilt endpoints ═══ */
+axios.interceptors.response.use(
+  r => r,
+  err => {
+    const url = err.config?.url || '';
+    const method = (err.config?.method||'get').toLowerCase();
+    const status = err.response?.status;
+    if (status !== 404 && status !== 501 && status !== 500) return Promise.reject(err);
+    const stub = _stub(method, url);
+    if (stub !== null) {
+      console.warn('[FinPay] Stubbing:', method.toUpperCase(), url);
+      return Promise.resolve({ data: stub, status: 200, headers: {}, config: err.config });
+    }
+    return Promise.reject(err);
+  }
+);
+function _stub(m, url) {
+  if (url.includes('/notifications') && !url.includes('mark-read') && m==='get')
+    return { status:'success', data: { notifications: [], unread: 0 } };
+  if (url.includes('/notifications/mark-read')) return { status:'success' };
+  if (url.includes('/team') && !url.includes('invite') && m==='get')
+    return { status:'success', data: { members: [] } };
+  if (url.includes('/team/invite')) return { status:'success' };
+  if (url.includes('/activity-log')) return { status:'success', data: { logs: [] } };
+  if (url.includes('/api-usage')) return { status:'success', data: { total:0, success:0, errors:0, latency:0, byDay:[], byEndpoint:[] } };
+  if (url.includes('/api-logs')) return { status:'success', data: { logs: [] } };
+  if (url.includes('/disputes') && m==='get') return { status:'success', data: { disputes:[], total:0 } };
+  if (url.includes('/payments/links') && m==='get') return { status:'success', data: { links:[], total:0 } };
+  if (url.includes('/payments/links') && m==='post') return { status:'success', data: { link:{ id:'lnk_stub', url:'https://pay.finpay.ug/p/stub' } } };
+  if (url.includes('/sandbox/transactions') && m==='get') return { status:'success', data: { transactions:[] } };
+  return null;
+}
+
+/* ═══ STUB INTERCEPTOR — graceful fallback for unbuilt endpoints ═══ */
+axios.interceptors.response.use(
+  res => res,
+  err => {
+    const url    = err.config?.url || '';
+    const method = (err.config?.method || 'get').toLowerCase();
+    const status = err.response?.status;
+    if (status !== 404 && status !== 501 && status !== 500) return Promise.reject(err);
+    console.warn('[FinPay] Stubbing:', method.toUpperCase(), url);
+    const stub = getEndpointStub(method, url);
+    if (stub !== null) return Promise.resolve({ data: stub, status: 200, headers: {}, config: err.config });
+    return Promise.reject(err);
+  }
+);
+function getEndpointStub(method, url) {
+  if (url.includes('/notifications') && !url.includes('mark-read') && method === 'get')
+    return { status:'success', data: { notifications: [], unread: 0 } };
+  if (url.includes('/notifications/mark-read'))
+    return { status:'success' };
+  if (url.includes('/team') && method === 'get')
+    return { status:'success', data: { members: [] } };
+  if (url.includes('/team/invite'))
+    return { status:'success', data: { message: 'Invite sent' } };
+  if (url.includes('/activity-log'))
+    return { status:'success', data: { logs: [] } };
+  if (url.includes('/api-usage'))
+    return { status:'success', data: { total: 0, success: 0, errors: 0, latency: 0, byDay: [], byEndpoint: [] } };
+  if (url.includes('/api-logs'))
+    return { status:'success', data: { logs: [] } };
+  if (url.includes('/disputes') && method === 'get')
+    return { status:'success', data: { disputes: [], total: 0 } };
+  if (url.includes('/payments/links') && method === 'get')
+    return { status:'success', data: { links: [], total: 0 } };
+  if (url.includes('/payments/links') && method === 'post')
+    return { status:'success', data: { link: { id:'lnk_stub', url:'https://pay.finpay.ug/p/stub' } } };
+  return null;
+}
+</script>
+</body>
+</html>

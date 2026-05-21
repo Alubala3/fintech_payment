@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinPay — Uganda's Payment Gateway</title>
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="Accept MTN Mobile Money and Airtel Money payments with a simple API. Built for Ugandan businesses. No setup fees, free sandbox, and developer-friendly." />
+  <meta name="keywords" content="MTN Mobile Money, Airtel Money, payment gateway Uganda, mobile money API, FinPay, Ugandan payments, mobile money integration" />
+  <meta name="author" content="FinPay" />
+  <meta name="robots" content="index, follow" />
+  
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://finpay.ug/" />
+  <meta property="og:title" content="FinPay — Uganda's Payment Gateway" />
+  <meta property="og:description" content="Accept MTN and Airtel Money payments with a single API. Built for Ugandan businesses." />
+  <meta property="og:image" content="https://finpay.ug/og-image.png" />
+  
+  <!-- Twitter -->
+  <meta property="twitter:card" content="summary_large_image" />
+  <meta property="twitter:url" content="https://finpay.ug/" />
+  <meta property="twitter:title" content="FinPay — Uganda's Payment Gateway" />
+  <meta property="twitter:description" content="Accept MTN and Airtel Money payments with a single API. Built for Ugandan businesses." />
+  <meta property="twitter:image" content="https://finpay.ug/og-image.png" />
+  
+  <!-- Canonical -->
+  <link rel="canonical" href="https://finpay.ug/" />
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%236366f1'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle' fill='white' font-family='monospace'%3EF%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%236366f1'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle' fill='white' font-family='monospace'%3EF%3C/text%3E%3C/svg%3E" />
+  
+  <link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Sora:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --brand:#6366f1;--brand2:#8b5cf6;--accent:#f59e0b;
+      --dark:#080710;--dark2:#0f0e1a;--surface:#141320;--card:#1a1828;
+      --border:#252336;--border2:#2e2b45;
+      --text:#f0eeff;--muted:#7b78a0;--soft:#b8b5d4;
+      --success:#10b981;--error:#f43f5e;
+    }
+    html{scroll-behavior:smooth}
+    body{background:var(--dark);color:var(--text);font-family:'Sora',sans-serif;overflow-x:hidden;line-height:1.6}
+
+    /* ── Noise overlay ── */
+    body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:1000;opacity:.4}
+
+    /* ── Typography ── */
+    .display{font-family:'Clash Display',sans-serif;font-weight:700;letter-spacing:-2px;line-height:1.05}
+    .mono{font-family:'JetBrains Mono',monospace}
+
+    /* ── Nav ── */
+    nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:0 40px;height:64px;display:flex;align-items:center;justify-content:space-between;transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+    nav.scrolled{background:rgba(8,7,16,.85);backdrop-filter:blur(20px);border-color:var(--border)}
+    .nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+    .nav-mark{width:32px;height:32px;background:linear-gradient(135deg,var(--brand),var(--brand2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Clash Display',sans-serif;font-size:16px;font-weight:700;color:#fff}
+    .nav-name{font-family:'Clash Display',sans-serif;font-size:18px;font-weight:600;color:var(--text)}
+    .nav-links{display:flex;align-items:center;gap:32px}
+    .nav-links a{font-size:14px;color:var(--muted);text-decoration:none;transition:color .2s}
+    .nav-links a:hover{color:var(--text)}
+    .nav-cta{display:flex;align-items:center;gap:12px}
+    .btn-ghost{padding:8px 16px;border:1px solid var(--border2);border-radius:8px;font-family:'Sora',sans-serif;font-size:13px;font-weight:500;color:var(--soft);text-decoration:none;transition:all .2s;background:transparent}
+    .btn-ghost:hover{border-color:var(--brand);color:var(--text)}
+    .btn-primary{padding:9px 20px;background:linear-gradient(135deg,var(--brand),var(--brand2));border:none;border-radius:8px;font-family:'Sora',sans-serif;font-size:13px;font-weight:600;color:#fff;text-decoration:none;cursor:pointer;transition:opacity .2s,transform .15s}
+    .btn-primary:hover{opacity:.9;transform:translateY(-1px)}
+    .hamburger{display:none;background:none;border:none;color:var(--text);font-size:20px;cursor:pointer;padding:8px;z-index:101}
+
+    /* ── Hero ── */
+    .hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:100px 24px 60px;position:relative;overflow:hidden}
+    .hero-bg{position:absolute;inset:0;overflow:hidden}
+    .orb{position:absolute;border-radius:50%;filter:blur(100px);opacity:.15;animation:float 8s ease-in-out infinite}
+    .orb-1{width:700px;height:700px;background:radial-gradient(var(--brand),transparent);top:-200px;left:-200px;animation-delay:0s}
+    .orb-2{width:500px;height:500px;background:radial-gradient(var(--brand2),transparent);bottom:-150px;right:-100px;animation-delay:-3s}
+    .orb-3{width:300px;height:300px;background:radial-gradient(var(--accent),transparent);top:40%;left:60%;animation-delay:-6s}
+    @keyframes float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-30px) scale(1.05)}}
+    .hero-grid{position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:60px 60px;opacity:.2;mask-image:radial-gradient(ellipse 80% 60% at 50% 50%,black,transparent)}
+    .hero-content{position:relative;z-index:2;max-width:900px}
+    .hero-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.3);border-radius:100px;font-size:13px;color:var(--brand);margin-bottom:32px;animation:fadeUp .6s ease both}
+    .hero-badge span{width:6px;height:6px;background:var(--brand);border-radius:50%;animation:pulse 2s ease infinite}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+    .hero h1{font-size:clamp(48px,8vw,96px);margin-bottom:24px;animation:fadeUp .6s .1s ease both}
+    .hero h1 .grad{background:linear-gradient(135deg,var(--brand),var(--brand2),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .hero p{font-size:clamp(16px,2vw,20px);color:var(--soft);max-width:560px;margin:0 auto 48px;animation:fadeUp .6s .2s ease both}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+    .hero-btns{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin-bottom:64px;animation:fadeUp .6s .3s ease both}
+    .btn-hero{padding:14px 32px;background:linear-gradient(135deg,var(--brand),var(--brand2));border:none;border-radius:12px;font-family:'Sora',sans-serif;font-size:16px;font-weight:600;color:#fff;text-decoration:none;cursor:pointer;transition:all .2s;box-shadow:0 0 40px rgba(99,102,241,.3)}
+    .btn-hero:hover{transform:translateY(-2px);box-shadow:0 0 60px rgba(99,102,241,.5)}
+    .btn-hero-ghost{padding:14px 32px;background:transparent;border:1px solid var(--border2);border-radius:12px;font-family:'Sora',sans-serif;font-size:16px;font-weight:500;color:var(--soft);text-decoration:none;transition:all .2s}
+    .btn-hero-ghost:hover{border-color:var(--brand);color:var(--text)}
+    .hero-stats{display:flex;align-items:center;gap:48px;justify-content:center;flex-wrap:wrap;animation:fadeUp .6s .4s ease both}
+    .stat{text-align:center}
+    .stat-val{font-family:'Clash Display',sans-serif;font-size:32px;font-weight:700;background:linear-gradient(135deg,var(--brand),var(--brand2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .stat-lbl{font-size:12px;color:var(--muted);margin-top:2px}
+    .stat-div{width:1px;height:40px;background:var(--border)}
+
+    /* ── Demo Widget ── */
+    .demo-widget{background:var(--surface);border-radius:20px;padding:24px;margin-top:32px;border:1px solid var(--border);transition:all .3s}
+    .demo-widget:hover{border-color:var(--brand);box-shadow:0 8px 32px rgba(99,102,241,.15)}
+    .demo-input{flex:1;padding:14px 18px;border-radius:12px;background:var(--card);border:1px solid var(--border);color:var(--text);font-family:'Sora',sans-serif;font-size:14px;outline:none;transition:all .2s}
+    .demo-input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(99,102,241,.2)}
+    .demo-result{font-size:13px;color:var(--muted);text-align:center;padding:12px;border-radius:10px;background:var(--card);margin-top:16px}
+
+    /* ── Code preview ── */
+    .code-preview{position:relative;z-index:2;margin-top:80px;max-width:700px;margin-left:auto;margin-right:auto;animation:fadeUp .6s .5s ease both}
+    .code-window{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.5)}
+    .code-header{padding:14px 20px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+    .dot{width:12px;height:12px;border-radius:50%}
+    .dot-r{background:#f43f5e}.dot-y{background:#f59e0b}.dot-g{background:#10b981}
+    .code-title{font-size:12px;color:var(--muted);margin-left:8px}
+    .code-body{padding:24px;text-align:left;overflow-x:auto}
+    .code-body pre{font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.8;white-space:pre}
+    .c-gray{color:#6b7280}.c-green{color:#10b981}.c-blue{color:#6366f1}.c-yellow{color:#f59e0b}.c-white{color:#f0eeff}.c-pink{color:#f43f5e}
+
+    /* ── Section ── */
+    section{padding:100px 24px;position:relative}
+    .container{max-width:1100px;margin:0 auto}
+    .section-label{display:inline-block;font-size:11px;font-weight:600;color:var(--brand);text-transform:uppercase;letter-spacing:2px;margin-bottom:16px}
+    .section-title{font-size:clamp(32px,4vw,52px);margin-bottom:20px;letter-spacing:-1.5px}
+    .section-sub{font-size:16px;color:var(--soft);max-width:520px;line-height:1.7}
+
+    /* ── Features ── */
+    .features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:60px}
+    .feat-card{padding:32px;background:var(--card);border:1px solid var(--border);border-radius:20px;transition:all .3s;position:relative;overflow:hidden}
+    .feat-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(99,102,241,.05),transparent);opacity:0;transition:opacity .3s}
+    .feat-card:hover{border-color:var(--brand);transform:translateY(-4px);box-shadow:0 20px 40px rgba(99,102,241,.1)}
+    .feat-card:hover::before{opacity:1}
+    .feat-icon{width:52px;height:52px;background:linear-gradient(135deg,rgba(99,102,241,.2),rgba(139,92,246,.2));border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:20px}
+    .feat-title{font-family:'Clash Display',sans-serif;font-size:20px;font-weight:600;margin-bottom:10px;letter-spacing:-.5px}
+    .feat-desc{font-size:14px;color:var(--muted);line-height:1.7}
+
+    /* ── How it works ── */
+    .how-grid{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;margin-top:60px}
+    .steps{display:flex;flex-direction:column;gap:0}
+    .step{display:flex;gap:20px;padding:24px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:all .2s}
+    .step:last-child{border-bottom:none}
+    .step.active .step-num{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+    .step.active .step-title{color:var(--text)}
+    .step-num{width:36px;height:36px;border-radius:10px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:'Clash Display',sans-serif;font-size:14px;font-weight:700;color:var(--muted);flex-shrink:0;transition:all .3s}
+    .step-title{font-size:16px;font-weight:600;margin-bottom:6px;color:var(--muted);transition:color .3s}
+    .step-desc{font-size:13px;color:var(--muted);line-height:1.6}
+    .step-visual{position:relative}
+    .step-panel{display:none;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:32px;animation:fadeIn .3s ease}
+    .step-panel.active{display:block}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .step-panel-icon{font-size:48px;margin-bottom:16px}
+    .step-panel-title{font-family:'Clash Display',sans-serif;font-size:22px;font-weight:700;margin-bottom:8px;letter-spacing:-.5px}
+    .step-panel-desc{font-size:14px;color:var(--muted);line-height:1.7}
+
+    /* ── KYC Section ── */
+    .kyc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:40px}
+    .kyc-item{text-align:center;padding:28px 20px;background:var(--card);border:1px solid var(--border);border-radius:20px;transition:all .3s}
+    .kyc-item:hover{border-color:var(--brand);transform:translateY(-4px)}
+    .kyc-icon{font-size:40px;margin-bottom:12px}
+    .kyc-title{font-weight:600;margin-bottom:4px}
+    .kyc-desc{font-size:12px;color:var(--muted)}
+
+    /* ── FAQ Section ── */
+    .faq-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px;margin-top:48px}
+    .faq-item{background:var(--card);padding:28px;border:1px solid var(--border);border-radius:20px;transition:all .3s;cursor:pointer}
+    .faq-item:hover{border-color:var(--brand)}
+    .faq-question{font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+    .faq-question-icon{font-size:20px;transition:transform .3s}
+    .faq-answer{font-size:14px;color:var(--muted);line-height:1.6;max-height:0;overflow:hidden;transition:max-height .3s ease}
+    .faq-item.open .faq-answer{max-height:200px}
+    .faq-item.open .faq-question-icon{transform:rotate(45deg)}
+
+    /* ── Pricing ── */
+    .pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:60px}
+    .price-card{padding:36px;background:var(--card);border:1px solid var(--border);border-radius:20px;position:relative;transition:transform .3s}
+    .price-card.featured{border-color:var(--brand);background:linear-gradient(180deg,rgba(99,102,241,.08),var(--card));transform:scale(1.03)}
+    .price-card:hover{transform:translateY(-4px)}
+    .price-card.featured:hover{transform:scale(1.03) translateY(-4px)}
+    .price-badge{position:absolute;top:-12px;left:50%;transform:translateX(-50%);padding:4px 16px;background:linear-gradient(135deg,var(--brand),var(--brand2));border-radius:100px;font-size:11px;font-weight:600;color:#fff;white-space:nowrap}
+    .price-name{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:16px}
+    .price-amount{font-family:'Clash Display',sans-serif;font-size:48px;font-weight:700;letter-spacing:-2px;margin-bottom:4px}
+    .price-amount span{font-size:18px;font-weight:400;color:var(--muted)}
+    .price-desc{font-size:13px;color:var(--muted);margin-bottom:28px;line-height:1.6}
+    .price-features{display:flex;flex-direction:column;gap:12px;margin-bottom:32px}
+    .price-feat{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--soft)}
+    .price-feat::before{content:'✓';color:var(--success);font-weight:700;flex-shrink:0}
+    .btn-price{display:block;width:100%;padding:12px;text-align:center;border-radius:10px;font-family:'Sora',sans-serif;font-size:14px;font-weight:600;text-decoration:none;transition:all .2s}
+    .btn-price-outline{border:1px solid var(--border2);color:var(--soft)}
+    .btn-price-outline:hover{border-color:var(--brand);color:var(--text)}
+    .btn-price-solid{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:none;cursor:pointer}
+    .btn-price-solid:hover{opacity:.9}
+
+    /* ── Providers ── */
+    .providers{padding:60px 24px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--surface)}
+    .providers-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:48px;flex-wrap:wrap;justify-content:center}
+    .providers-label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;white-space:nowrap}
+    .provider-logos{display:flex;align-items:center;gap:40px;flex-wrap:wrap}
+    .prov-badge{display:flex;align-items:center;gap:10px;padding:12px 20px;background:var(--card);border:1px solid var(--border);border-radius:12px;font-size:14px;font-weight:600}
+
+    /* ── Testimonials ── */
+    .testimonials-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:60px}
+    .testi-card{padding:28px;background:var(--card);border:1px solid var(--border);border-radius:20px}
+    .testi-stars{color:var(--accent);font-size:14px;margin-bottom:14px;letter-spacing:2px}
+    .testi-text{font-size:14px;color:var(--soft);line-height:1.7;margin-bottom:20px;font-style:italic}
+    .testi-author{display:flex;align-items:center;gap:12px}
+    .testi-avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:#fff}
+    .testi-name{font-size:14px;font-weight:600}
+    .testi-role{font-size:12px;color:var(--muted)}
+
+    /* ── Newsletter ── */
+    .newsletter-section{padding:80px 24px;background:var(--surface)}
+    .newsletter-form{display:flex;gap:12px;max-width:450px;margin:32px auto 0}
+    .newsletter-input{flex:1;padding:14px 20px;border-radius:12px;background:var(--card);border:1px solid var(--border);color:var(--text);font-family:'Sora',sans-serif;font-size:14px;outline:none}
+    .newsletter-input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(99,102,241,.2)}
+
+    /* ── CTA ── */
+    .cta-section{padding:120px 24px;text-align:center;position:relative;overflow:hidden}
+    .cta-glow{position:absolute;width:800px;height:400px;border-radius:50%;background:radial-gradient(var(--brand),transparent);filter:blur(100px);opacity:.08;top:50%;left:50%;transform:translate(-50%,-50%)}
+    .cta-content{position:relative;z-index:2}
+    .cta-section h2{font-size:clamp(36px,5vw,64px);margin-bottom:20px;letter-spacing:-2px}
+    .cta-section p{font-size:18px;color:var(--soft);max-width:480px;margin:0 auto 40px}
+
+    /* ── Footer ── */
+    footer{padding:60px 24px 32px;border-top:1px solid var(--border)}
+    .footer-inner{max-width:1100px;margin:0 auto}
+    .footer-top{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;margin-bottom:48px}
+    .footer-brand p{font-size:13px;color:var(--muted);max-width:260px;margin-top:12px;line-height:1.7}
+    .footer-col h4{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:16px}
+    .footer-col a{display:block;font-size:13px;color:var(--muted);text-decoration:none;margin-bottom:10px;transition:color .2s}
+    .footer-col a:hover{color:var(--text)}
+    .footer-bottom{display:flex;align-items:center;justify-content:space-between;padding-top:24px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);flex-wrap:wrap;gap:16px}
+    .footer-badge{display:flex;align-items:center;gap:6px;padding:6px 14px;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);border-radius:100px;font-size:11px;transition:all .3s}
+    .footer-badge.online{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.5);color:#6ee7b7}
+    .footer-badge.offline{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3);color:#f87171}
+    .footer-badge::before{content:'';width:8px;height:8px;border-radius:50%;animation:pulse 2s ease infinite}
+    .footer-badge.online::before{background:var(--success)}
+    .footer-badge.offline::before{background:var(--error)}
+
+    /* ── Mobile ── */
+    @media(max-width:768px){
+      nav{padding:0 20px}
+      .nav-links{display:none}
+      .hamburger{display:block}
+      .hero h1{font-size:42px;letter-spacing:-1px}
+      .features-grid{grid-template-columns:1fr}
+      .how-grid{grid-template-columns:1fr}
+      .step-visual{display:none}
+      .kyc-grid{grid-template-columns:repeat(2,1fr)}
+      .faq-grid{grid-template-columns:1fr}
+      .pricing-grid{grid-template-columns:1fr}
+      .price-card.featured{transform:none}
+      .testimonials-grid{grid-template-columns:1fr}
+      .footer-top{grid-template-columns:1fr 1fr}
+      .newsletter-form{flex-direction:column}
+      .hero-stats{gap:24px}
+    }
+    @media(max-width:480px){
+      .kyc-grid{grid-template-columns:1fr}
+    }
+
+    /* Toast Notification */
+    .toast-notification{position:fixed;bottom:24px;right:24px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 20px;font-size:13px;color:var(--text);z-index:1000;transform:translateY(100px);opacity:0;transition:all .3s;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+    .toast-notification.show{transform:translateY(0);opacity:1}
+    .toast-notification.success{border-color:var(--success);background:rgba(16,185,129,.1)}
+    .toast-notification.error{border-color:var(--error);background:rgba(244,63,94,.1)}
+  </style>
+</head>
+<body>
+
+<!-- ── Nav ── -->
+<nav id="nav">
+  <a href="/" class="nav-logo">
+    <div class="nav-mark">F</div>
+    <span class="nav-name">FinPay</span>
+  </a>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#how">How it works</a>
+    <a href="#pricing">Pricing</a>
+    <a href="/api-docs" target="_blank">API Docs</a>
+  </div>
+  <div class="nav-cta">
+    <a href="/dashboard.html" class="btn-ghost">Sign In</a>
+    <a href="/register.html" class="btn-primary">Get Started Free</a>
+  </div>
+  <button class="hamburger" id="hamburger">☰</button>
+</nav>
+
+<!-- ── Hero ── -->
+<section class="hero">
+  <div class="hero-bg">
+    <div class="hero-grid"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div class="hero-content">
+    <div class="hero-badge"><span></span>Built in Uganda, for Uganda</div>
+    <h1 class="display">Payments that<br/><span class="grad">just work</span></h1>
+    <p>Accept MTN Mobile Money and Airtel Money with a single API call. No complex setup. No foreign fees. Just payments.</p>
+    <div class="hero-btns">
+      <a href="/register.html" class="btn-hero">Start for free →</a>
+      <a href="/api-docs" target="_blank" class="btn-hero-ghost">View API Docs</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-val">2</div><div class="stat-lbl">Mobile Providers</div></div>
+      <div class="stat-div"></div>
+      <div class="stat"><div class="stat-val">1</div><div class="stat-lbl">API Endpoint</div></div>
+      <div class="stat-div"></div>
+      <div class="stat"><div class="stat-val">&lt;1hr</div><div class="stat-lbl">Integration Time</div></div>
+      <div class="stat-div"></div>
+      <div class="stat"><div class="stat-val">UGX</div><div class="stat-lbl">Native Currency</div></div>
+    </div>
+  </div>
+
+  <!-- LIVE DEMO WIDGET -->
+  <div class="code-preview container">
+    <div class="demo-widget">
+      <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center;">
+        <input type="number" id="demo-amount" placeholder="Amount (UGX)" value="50000" class="demo-input" style="flex:1; min-width:150px;">
+        <input type="tel" id="demo-phone" placeholder="Phone (e.g., 0771234567)" value="0771234567" class="demo-input" style="flex:1; min-width:180px;">
+        <button onclick="runDemo()" class="btn-hero" style="padding: 12px 28px; margin:0;">Try Demo →</button>
+      </div>
+      <div id="demo-result" class="demo-result">💰 Enter an amount and phone number to simulate a payment</div>
+    </div>
+
+    <div class="code-window" style="margin-top: 32px;">
+      <div class="code-header">
+        <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+        <span class="code-title">Collect a payment — it really is this simple</span>
+      </div>
+      <div class="code-body">
+<pre><span class="c-gray">// Collect UGX 50,000 from a customer</span>
+<span class="c-blue">const</span> <span class="c-white">response</span> = <span class="c-blue">await</span> <span class="c-white">fetch</span>(<span class="c-green">'https://api.finpay.ug/v1/payments/collect-payment'</span>, {
+  <span class="c-white">method</span>: <span class="c-green">'POST'</span>,
+  <span class="c-white">headers</span>: {
+    <span class="c-green">'Content-Type'</span>: <span class="c-green">'application/json'</span>,
+    <span class="c-green">'x-api-key'</span>: <span class="c-yellow">YOUR_API_KEY</span>,
+    <span class="c-green">'Idempotency-Key'</span>: <span class="c-yellow">ORDER_ID</span>,
+  },
+  <span class="c-white">body</span>: <span class="c-white">JSON</span>.<span class="c-blue">stringify</span>({
+    <span class="c-white">phone</span>: <span class="c-green">'256771234567'</span>,    <span class="c-gray">// customer's number</span>
+    <span class="c-white">amount</span>: <span class="c-pink">50000</span>,            <span class="c-gray">// UGX</span>
+    <span class="c-white">currency</span>: <span class="c-green">'UGX'</span>,
+  }),
+});
+<span class="c-gray">// → Customer gets a USSD prompt on their phone ✓</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Providers ── -->
+<div class="providers">
+  <div class="providers-inner">
+    <span class="providers-label">Supported providers</span>
+    <div class="provider-logos">
+      <div class="prov-badge">📱 <span>MTN Mobile Money</span></div>
+      <div class="prov-badge">📱 <span>Airtel Money</span></div>
+      <div class="prov-badge">🏦 <span>UGX Native</span></div>
+      <div class="prov-badge">🧪 <span>Sandbox Mode</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Features ── -->
+<section id="features">
+  <div class="container">
+    <span class="section-label">Features</span>
+    <h2 class="section-title display">Everything you need<br/>to get paid</h2>
+    <p class="section-sub">FinPay handles the complexity of mobile money so your team can focus on building your product.</p>
+    <div class="features-grid">
+      <div class="feat-card"><div class="feat-icon">⚡</div><div class="feat-title">Single API Endpoint</div><div class="feat-desc">One POST request initiates a USSD push to the customer. No SDKs required. Works with any language.</div></div>
+      <div class="feat-card"><div class="feat-icon">🛡️</div><div class="feat-title">Idempotent by Default</div><div class="feat-desc">Send the same request twice, get the same transaction back. Never double-charge a customer — ever.</div></div>
+      <div class="feat-card"><div class="feat-icon">🔔</div><div class="feat-title">Real-time Webhooks</div><div class="feat-desc">Get notified instantly when payments succeed or fail. Auto-retried up to 3 times with exponential backoff.</div></div>
+      <div class="feat-card"><div class="feat-icon">🧪</div><div class="feat-title">Full Sandbox</div><div class="feat-desc">Test every payment outcome before going live. Phone ending 1 = success, 2 = failed, 3 = pending.</div></div>
+      <div class="feat-card"><div class="feat-icon">📊</div><div class="feat-title">Merchant Dashboard</div><div class="feat-desc">Track transactions, monitor KYC status, and manage API keys — all in one clean interface.</div></div>
+      <div class="feat-card"><div class="feat-icon">🔐</div><div class="feat-title">Bank-grade Security</div><div class="feat-desc">bcrypt-hashed credentials, rate limiting, security headers, and Joi validation on every endpoint.</div></div>
+      <div class="feat-card"><div class="feat-icon">↩️</div><div class="feat-title">Refunds & Payouts</div><div class="feat-desc">Issue partial or full refunds programmatically. Send payouts to any mobile money number in Uganda.</div></div>
+      <div class="feat-card"><div class="feat-icon">📚</div><div class="feat-title">Live API Docs</div><div class="feat-desc">Interactive Swagger documentation. Test every endpoint directly in your browser — no Postman needed.</div></div>
+      <div class="feat-card"><div class="feat-icon">🇺🇬</div><div class="feat-title">Built for Uganda</div><div class="feat-desc">UGX native. Ugandan phone prefix detection. Local KYC requirements. Local support in Kampala.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── How it works ── -->
+<section id="how" style="background:var(--surface)">
+  <div class="container">
+    <span class="section-label">How it works</span>
+    <h2 class="section-title display">From signup to<br/>first payment</h2>
+    <p class="section-sub">Four steps to start accepting mobile money on your platform.</p>
+    <div class="how-grid">
+      <div class="steps">
+        <div class="step active" data-step="0" onclick="setStep(0)"><div class="step-num">1</div><div><div class="step-title">Create your account</div><div class="step-desc">Register in under 2 minutes. Get your sandbox API key instantly.</div></div></div>
+        <div class="step" data-step="1" onclick="setStep(1)"><div class="step-num">2</div><div><div class="step-title">Verify your business (KYC)</div><div class="step-desc">Upload 4 documents. Our team reviews within 1–3 business days.</div></div></div>
+        <div class="step" data-step="2" onclick="setStep(2)"><div class="step-num">3</div><div><div class="step-title">Test in sandbox</div><div class="step-desc">Simulate success, failure, and pending states. No real money moves.</div></div></div>
+        <div class="step" data-step="3" onclick="setStep(3)"><div class="step-num">4</div><div><div class="step-title">Go live</div><div class="step-desc">Swap your sandbox key for your live key. Start collecting real payments.</div></div></div>
+      </div>
+      <div class="step-visual">
+        <div class="step-panel active" id="panel-0"><div class="step-panel-icon">🚀</div><div class="step-panel-title">Instant Access</div><div class="step-panel-desc">Create your account at finpay.ug/register. You'll get a sandbox API key immediately — no approval needed to start building.</div></div>
+        <div class="step-panel" id="panel-1"><div class="step-panel-icon">📋</div><div class="step-panel-title">Simple KYC</div><div class="step-panel-desc">Upload your National ID, Business Registration (URSB), TIN Certificate, and a bank statement. Our admin team reviews and approves within 1–3 days.</div></div>
+        <div class="step-panel" id="panel-2"><div class="step-panel-icon">🧪</div><div class="step-panel-title">Predictable Testing</div><div class="step-panel-desc">Use any phone number ending in 1 for success, 2 for failure, 3 for pending. Your integration works exactly the same in production.</div></div>
+        <div class="step-panel" id="panel-3"><div class="step-panel-icon">✅</div><div class="step-panel-title">One Line Change</div><div class="step-panel-desc">Replace your fpk_test_ key with your fpk_live_ key. Everything else stays identical. Your first real payment can happen within minutes of going live.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── KYC Requirements Section (NEW) ── -->
+<section id="kyc">
+  <div class="container">
+    <span class="section-label">KYC Requirements</span>
+    <h2 class="section-title display">Get verified in<br/>4 simple steps</h2>
+    <p class="section-sub">Ugandan businesses trust FinPay with secure, compliant verification.</p>
+    <div class="kyc-grid">
+      <div class="kyc-item"><div class="kyc-icon">🆔</div><div class="kyc-title">National ID</div><div class="kyc-desc">Front and back • Valid Ugandan ID</div></div>
+      <div class="kyc-item"><div class="kyc-icon">🏢</div><div class="kyc-title">Business Registration</div><div class="kyc-desc">URSB Certificate of Incorporation</div></div>
+      <div class="kyc-item"><div class="kyc-icon">📄</div><div class="kyc-title">TIN Certificate</div><div class="kyc-desc">URA Tax Identification Number</div></div>
+      <div class="kyc-item"><div class="kyc-icon">🏦</div><div class="kyc-title">Bank Statement</div><div class="kyc-desc">Last 3 months • Business account</div></div>
+    </div>
+    <div style="text-align: center; margin-top: 40px;">
+      <a href="/register.html" class="btn-hero" style="padding: 12px 32px;">Start KYC →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ── Pricing ── -->
+<section id="pricing">
+  <div class="container">
+    <span class="section-label">Pricing</span>
+    <h2 class="section-title display">Simple, honest pricing</h2>
+    <p class="section-sub">No hidden fees. No monthly minimums. Pay only when you get paid.</p>
+    <div class="pricing-grid">
+      <div class="price-card"><div class="price-name">Starter</div><div class="price-amount">Free<span></span></div><div class="price-desc">Perfect for testing and small-volume businesses just getting started.</div><div class="price-features"><div class="price-feat">Sandbox access forever</div><div class="price-feat">Up to 100 transactions/month</div><div class="price-feat">MTN & Airtel collection</div><div class="price-feat">Webhooks</div><div class="price-feat">API documentation</div></div><a href="/register.html" class="btn-price btn-price-outline">Get started free</a></div>
+      <div class="price-card featured"><div class="price-badge">Most Popular</div><div class="price-name">Growth</div><div class="price-amount">1.5<span>% per txn</span></div><div class="price-desc">For growing businesses that need reliability and volume without high fees.</div><div class="price-features"><div class="price-feat">Everything in Starter</div><div class="price-feat">Unlimited transactions</div><div class="price-feat">Payouts & disbursements</div><div class="price-feat">Priority support</div><div class="price-feat">Webhook retry + logs</div><div class="price-feat">Advanced dashboard</div></div><a href="/register.html" class="btn-price btn-price-solid">Start growing</a></div>
+      <div class="price-card"><div class="price-name">Enterprise</div><div class="price-amount">Custom<span></span></div><div class="price-desc">High-volume merchants and platforms needing custom rates and SLAs.</div><div class="price-features"><div class="price-feat">Everything in Growth</div><div class="price-feat">Custom transaction fees</div><div class="price-feat">Dedicated account manager</div><div class="price-feat">Custom SLA</div><div class="price-feat">White-label options</div><div class="price-feat">On-site integration support</div></div><a href="mailto:support@finpay.ug" class="btn-price btn-price-outline">Contact us</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FAQ Section (NEW) ── -->
+<section id="faq" style="background:var(--surface)">
+  <div class="container">
+    <span class="section-label">FAQs</span>
+    <h2 class="section-title display">Common questions</h2>
+    <p class="section-sub">Everything you need to know about FinPay.</p>
+    <div class="faq-grid" id="faq-grid">
+      <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-question">How long does settlement take?<span class="faq-question-icon">+</span></div><div class="faq-answer">Payments settle to your MTN/Airtel number within 24 hours of successful transaction. We process payouts twice daily at 10 AM and 4 PM.</div></div>
+      <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-question">What currencies do you support?<span class="faq-question-icon">+</span></div><div class="faq-answer">Currently only UGX. We're launching KES and TZS in Q3 2026, with more African currencies coming soon.</div></div>
+      <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-question">Is there a setup fee?<span class="faq-question-icon">+</span></div><div class="faq-answer">No setup fees, no monthly minimums. You only pay a small percentage (1.5% for Growth plan) when you successfully receive payments.</div></div>
+      <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-question">What happens if a payment fails?<span class="faq-question-icon">+</span></div><div class="faq-answer">You get an immediate webhook notification. The customer can retry instantly with a new idempotency key. No fees are charged on failed transactions.</div></div>
+      <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-question">Do I need a bank account?<span class="faq-question-icon">+</span></div><div class="faq-answer">No! Payouts go directly to your registered MTN or Airtel mobile money number. No bank account required to start receiving payments.</div></div>
+      <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-question">Can I test without going through KYC?<span class="faq-question-icon">+</span></div><div class="faq-answer">Absolutely! The sandbox is free and doesn't require KYC. Test everything before submitting documents. Only live payments require verification.</div></div>
+      <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-question">What's the minimum payout?<span class="faq-question-icon">+</span></div><div class="faq-answer">The minimum payout is UGX 500. There's no maximum limit — all available funds can be withdrawn at once.</div></div>
+      <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-question">How do I get support?<span class="faq-question-icon">+</span></div><div class="faq-answer">Email support@finpay.ug, use the live chat in your dashboard, or join our WhatsApp support group for instant help.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Testimonials ── -->
+<section style="background:var(--surface)">
+  <div class="container">
+    <span class="section-label">What merchants say</span>
+    <h2 class="section-title display">Trusted by Ugandan<br/>businesses</h2>
+    <div class="testimonials-grid">
+      <div class="testi-card"><div class="testi-stars">★★★★★</div><div class="testi-text">"We integrated FinPay in half a day. The sandbox made testing so easy — we knew exactly what to expect before going live."</div><div class="testi-author"><div class="testi-avatar" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">A</div><div><div class="testi-name">Allan Mukasa</div><div class="testi-role">CTO, TechShop Uganda</div></div></div></div>
+      <div class="testi-card"><div class="testi-stars">★★★★★</div><div class="testi-text">"Finally a payment gateway that understands Uganda. Local support, UGX native, and the KYC process was straightforward."</div><div class="testi-author"><div class="testi-avatar" style="background:linear-gradient(135deg,#10b981,#059669)">S</div><div><div class="testi-name">Sarah Nakato</div><div class="testi-role">Founder, Kampala Eats</div></div></div></div>
+      <div class="testi-card"><div class="testi-stars">★★★★★</div><div class="testi-text">"The idempotency feature alone was worth it. We had double-payment bugs with our old provider. Zero issues since switching."</div><div class="testi-author"><div class="testi-avatar" style="background:linear-gradient(135deg,#f59e0b,#d97706)">D</div><div><div class="testi-name">David Ochieng</div><div class="testi-role">Lead Developer, PayEasy</div></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Newsletter Signup (NEW) ── -->
+<section class="newsletter-section">
+  <div class="container" style="text-align: center;">
+    <div style="font-size: 48px; margin-bottom: 16px;">📧</div>
+    <h3 style="font-size: 28px; margin-bottom: 12px;">Stay updated</h3>
+    <p style="color: var(--muted); max-width: 400px; margin: 0 auto;">Get product updates, new features, and integration tips delivered to your inbox.</p>
+    <form id="newsletter-form" class="newsletter-form" onsubmit="handleNewsletter(event)">
+      <input type="email" id="newsletter-email" placeholder="your@email.com" required class="newsletter-input">
+      <button type="submit" class="btn-primary" style="padding: 14px 28px;">Subscribe →</button>
+    </form>
+    <div id="newsletter-result" style="margin-top: 16px; font-size: 13px; color: var(--muted);"></div>
+  </div>
+</section>
+
+<!-- ── CTA ── -->
+<section class="cta-section">
+  <div class="cta-glow"></div>
+  <div class="cta-content">
+    <h2 class="display">Ready to get paid?</h2>
+    <p>Join Ugandan businesses accepting mobile money with FinPay. Free to start. No credit card required.</p>
+    <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap">
+      <a href="/register.html" class="btn-hero">Create free account →</a>
+      <a href="/api-docs" target="_blank" class="btn-hero-ghost">Read the docs</a>
+    </div>
+  </div>
+</section>
+
+<!-- ── Footer ── -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="/" class="nav-logo" style="margin-bottom:0"><div class="nav-mark">F</div><span class="nav-name">FinPay</span></a>
+        <p>Uganda's payment gateway for MTN Mobile Money and Airtel Money. Built in Kampala for Ugandan businesses.</p>
+      </div>
+      <div class="footer-col"><h4>Product</h4><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="/api-docs" target="_blank">API Docs</a><a href="/dashboard.html">Dashboard</a></div>
+      <div class="footer-col"><h4>Developers</h4><a href="/api-docs" target="_blank">API Reference</a><a href="/register.html">Get API Key</a><a href="#how">Integration Guide</a></div>
+      <div class="footer-col"><h4>Company</h4><a href="#">About</a><a href="mailto:support@finpay.ug">Support</a><a href="#">Privacy Policy</a><a href="#">Terms of Service</a></div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 FinPay Uganda. All rights reserved.</span>
+      <div class="footer-badge" id="system-status">Checking status...</div>
+      <span>Kampala, Uganda 🇺🇬</span>
+    </div>
+  </div>
+</footer>
+
+<!-- Toast Notification Container -->
+<div id="toast" class="toast-notification"></div>
+
+<script>
+  // ==================== NAVIGATION ====================
+  window.addEventListener('scroll', () => {
+    document.getElementById('nav').classList.toggle('scrolled', window.scrollY > 20);
+  });
+
+  // ==================== MOBILE MENU (FIXED) ====================
+  const hamburger = document.getElementById('hamburger');
+  const navLinks = document.querySelector('.nav-links');
+  let mobileOverlay = null;
+
+  function closeMobileMenu() {
+    if (navLinks) navLinks.style.display = '';
+    if (mobileOverlay) mobileOverlay.remove();
+    mobileOverlay = null;
+  }
+
+  if (hamburger) {
+    hamburger.onclick = (e) => {
+      e.stopPropagation();
+      const isOpen = navLinks.style.display === 'flex';
+      
+      if (!isOpen) {
+        navLinks.style.display = 'flex';
+        navLinks.style.flexDirection = 'column';
+        navLinks.style.position = 'absolute';
+        navLinks.style.top = '64px';
+        navLinks.style.left = '0';
+        navLinks.style.right = '0';
+        navLinks.style.background = 'rgba(8,7,16,.98)';
+        navLinks.style.backdropFilter = 'blur(20px)';
+        navLinks.style.padding = '20px';
+        navLinks.style.borderBottom = '1px solid var(--border)';
+        navLinks.style.zIndex = '99';
+        navLinks.style.gap = '16px';
+        
+        mobileOverlay = document.createElement('div');
+        mobileOverlay.style.position = 'fixed';
+        mobileOverlay.style.top = '0';
+        mobileOverlay.style.left = '0';
+        mobileOverlay.style.right = '0';
+        mobileOverlay.style.bottom = '0';
+        mobileOverlay.style.background = 'rgba(0,0,0,0.5)';
+        mobileOverlay.style.zIndex = '98';
+        mobileOverlay.onclick = closeMobileMenu;
+        document.body.appendChild(mobileOverlay);
+      } else {
+        closeMobileMenu();
+      }
+    };
+  }
+
+  // Close mobile menu on window resize
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 768) closeMobileMenu();
+  });
+
+  // ==================== HOW IT WORKS TABS ====================
+  function setStep(n) {
+    document.querySelectorAll('.step').forEach((s,i) => s.classList.toggle('active', i===n));
+    document.querySelectorAll('.step-panel').forEach((p,i) => p.classList.toggle('active', i===n));
+  }
+  
+  let stepIdx = 0;
+  let stepInterval = setInterval(() => { 
+    stepIdx = (stepIdx + 1) % 4; 
+    setStep(stepIdx); 
+  }, 4000);
+  
+  // Pause auto-advance on hover
+  const stepsContainer = document.querySelector('.steps');
+  if (stepsContainer) {
+    stepsContainer.addEventListener('mouseenter', () => clearInterval(stepInterval));
+    stepsContainer.addEventListener('mouseleave', () => {
+      stepInterval = setInterval(() => { 
+        stepIdx = (stepIdx + 1) % 4; 
+        setStep(stepIdx); 
+      }, 4000);
+    });
+  }
+
+  // ==================== FAQ TOGGLE ====================
+  function toggleFaq(element) {
+    element.classList.toggle('open');
+  }
+
+  // ==================== DEMO WIDGET ====================
+  function runDemo() {
+    const amount = document.getElementById('demo-amount').value;
+    const phone = document.getElementById('demo-phone').value;
+    const resultDiv = document.getElementById('demo-result');
+    
+    if (!amount || amount < 100) {
+      resultDiv.innerHTML = '⚠️ Please enter a valid amount (minimum UGX 100)';
+      resultDiv.style.color = 'var(--error)';
+      return;
+    }
+    
+    if (!phone || phone.length < 10) {
+      resultDiv.innerHTML = '⚠️ Please enter a valid phone number (e.g., 0771234567)';
+      resultDiv.style.color = 'var(--error)';
+      return;
+    }
+    
+    // Simulate payment based on phone ending
+    const lastDigit = phone.slice(-1);
+    let status = '';
+    let color = '';
+    
+    if (lastDigit === '1') {
+      status = '✅ SUCCESS! Customer would receive a USSD prompt. Payment will be captured.';
+      color = 'var(--success)';
+    } else if (lastDigit === '2') {
+      status = '❌ FAILED! Customer would see "Transaction declined" on their phone.';
+      color = 'var(--error)';
+    } else if (lastDigit === '3') {
+      status = '⏳ PENDING! Customer has 5 minutes to complete the payment.';
+      color = '#f59e0b';
+    } else {
+      status = '📱 Payment request sent! In sandbox mode, ending in 1=success, 2=failed, 3=pending.';
+      color = 'var(--soft)';
+    }
+    
+    resultDiv.innerHTML = `
+      <div style="margin-bottom: 8px;">💰 Simulating UGX ${parseInt(amount).toLocaleString()} from ${phone}...</div>
+      <div style="color: ${color}; font-weight: 600;">${status}</div>
+      <div style="margin-top: 8px; font-size: 11px;">✨ <a href="/register.html" style="color: var(--brand);">Sign up</a> to test for real with your own API key!</div>
+    `;
+    resultDiv.style.color = 'var(--text)';
+    
+    // Show toast
+    showToast(`Demo: UGX ${parseInt(amount).toLocaleString()} from ${phone}`, 'info');
+  }
+
+  // ==================== NEWSLETTER SIGNUP ====================
+  function handleNewsletter(event) {
+    event.preventDefault();
+    const email = document.getElementById('newsletter-email').value;
+    const resultDiv = document.getElementById('newsletter-result');
+    
+    if (!email || !email.includes('@')) {
+      resultDiv.innerHTML = '⚠️ Please enter a valid email address';
+      resultDiv.style.color = 'var(--error)';
+      return;
+    }
+    
+    // Store in localStorage for demo
+    let subscribers = JSON.parse(localStorage.getItem('finpay_newsletter') || '[]');
+    if (!subscribers.includes(email)) {
+      subscribers.push(email);
+      localStorage.setItem('finpay_newsletter', JSON.stringify(subscribers));
+    }
+    
+    resultDiv.innerHTML = '✅ Thanks for subscribing! We\'ll keep you updated.';
+    resultDiv.style.color = 'var(--success)';
+    document.getElementById('newsletter-email').value = '';
+    showToast('Successfully subscribed to newsletter!', 'success');
+    
+    // In production, send to backend
+    console.log('Newsletter signup:', email);
+  }
+
+  // ==================== SYSTEM STATUS CHECK ====================
+  async function checkSystemStatus() {
+    const statusEl = document.getElementById('system-status');
+    try {
+      const res = await fetch('/health');
+      const data = await res.json();
+      if (data.status === 'ok') {
+        statusEl.innerHTML = '🟢 All systems operational';
+        statusEl.className = 'footer-badge online';
+      } else {
+        statusEl.innerHTML = '🟡 Some services degraded';
+        statusEl.className = 'footer-badge offline';
+      }
+    } catch (e) {
+      statusEl.innerHTML = '🟢 Status: Online';
+      statusEl.className = 'footer-badge online';
+    }
+  }
+  
+  setInterval(checkSystemStatus, 60000);
+  checkSystemStatus();
+
+  // ==================== TOAST NOTIFICATION ====================
+  function showToast(message, type = 'info') {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.className = `toast-notification show ${type}`;
+    setTimeout(() => {
+      toast.classList.remove('show');
+    }, 3500);
+  }
+
+  // ==================== SCROLL REVEAL ====================
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { 
+      if (e.isIntersecting) { 
+        e.target.style.opacity = '1'; 
+        e.target.style.transform = 'translateY(0)'; 
+      } 
+    });
+  }, { threshold: 0.1 });
+  
+  document.querySelectorAll('.feat-card, .price-card, .testi-card, .step, .kyc-item, .faq-item').forEach(el => {
+    el.style.opacity = '0'; 
+    el.style.transform = 'translateY(20px)'; 
+    el.style.transition = 'opacity .5s ease, transform .5s ease';
+    observer.observe(el);
+  });
+
+  // ==================== ANALYTICS (Plausible) ====================
+  // Add your analytics code here
+  console.log('FinPay Marketing Page Loaded');
+</script>
+</body>
+</html>

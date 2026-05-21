@@ -1,0 +1,17 @@
+{
+  "timestamp": "2026-03-04T21:02:46.229Z",
+  "totalRequests": 4343,
+  "firstCreated": 236,
+  "deduplicated": 0,
+  "rapidFireDeduped": 0,
+  "crossProviderBlocked": 273,
+  "mutationRejected": 30,
+  "idMismatches": 0,
+  "errorRatePct": 0,
+  "latency": {
+    "p95": 1337,
+    "p99": 0,
+    "dedupP95": 1337
+  },
+  "verdict": "FAIL"
+}

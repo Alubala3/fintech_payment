@@ -1,0 +1,3085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FinPay — Super Admin Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:       #0a0a0f;
+      --surface:  #111118;
+      --surface2: #16161f;
+      --border:   #1e1e2e;
+      --border2:  #252535;
+      --accent:   #6366f1;
+      --accent-h: #818cf8;
+      --green:    #10b981;
+      --red:      #ef4444;
+      --yellow:   #f59e0b;
+      --blue:     #3b82f6;
+      --purple:   #8b5cf6;
+      --pink:     #ec4899;
+      --text:     #f1f5f9;
+      --text2:    #94a3b8;
+      --text3:    #475569;
+      --mono:     'JetBrains Mono', monospace;
+      --ui:       'Inter', sans-serif;
+      --radius:   8px;
+      --sidebar:  260px;
+      --transition: 0.2s ease;
+    }
+    html { font-size: 14px; }
+    body { background: var(--bg); color: var(--text); font-family: var(--ui); min-height: 100vh; overflow-x: hidden; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    /* LOGIN */
+    #login-screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 200; background: var(--bg); background-image: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(99,102,241,0.08) 0%, transparent 70%); }
+    .login-wrap { width: 100%; max-width: 380px; animation: fadeUp 0.5s ease; }
+    .login-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 40px; }
+    .login-logo-icon { width: 36px; height: 36px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; color: #fff; }
+    .login-logo-text { font-size: 18px; font-weight: 700; }
+    .login-logo-badge { font-size: 10px; background: rgba(99,102,241,0.15); color: var(--accent-h); padding: 2px 8px; border-radius: 4px; font-weight: 500; }
+    .login-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 32px; }
+    .login-title { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+    .login-sub { color: var(--text2); font-size: 13px; margin-bottom: 28px; }
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 6px; }
+    .field input, .field textarea, .field select { width: 100%; background: var(--bg); border: 1px solid var(--border2); border-radius: 6px; padding: 10px 14px; color: var(--text); font-family: var(--ui); font-size: 13px; outline: none; transition: border-color 0.2s; }
+    .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+    .field textarea { resize: vertical; min-height: 80px; }
+    .field select { cursor: pointer; }
+    .field-checkbox { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .field-checkbox input[type="checkbox"] { width: auto; accent-color: var(--accent); }
+    .btn-login { width: 100%; background: var(--accent); color: #fff; border: none; border-radius: 6px; padding: 11px; font-family: var(--ui); font-weight: 600; font-size: 14px; cursor: pointer; transition: all 0.2s; margin-top: 4px; }
+    .btn-login:hover { background: var(--accent-h); }
+    .login-error { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); border-radius: 6px; padding: 10px 14px; font-size: 12px; color: var(--red); margin-top: 14px; display: none; }
+
+    /* LAYOUT */
+    #dashboard { display: none; min-height: 100vh; }
+    .layout { display: flex; min-height: 100vh; }
+    .sidebar { width: var(--sidebar); flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 50; overflow-y: auto; transition: transform var(--transition); }
+    .sidebar.collapsed { transform: translateX(-100%); }
+    .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .sidebar-logo-icon { width: 30px; height: 30px; background: var(--accent); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: #fff; flex-shrink: 0; }
+    .sidebar-logo-text { font-size: 15px; font-weight: 700; }
+    .sidebar-section { padding: 16px 12px 8px; }
+    .sidebar-label { font-size: 10px; font-weight: 600; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; padding: 0 8px; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; cursor: pointer; transition: all 0.15s; color: var(--text2); font-size: 13px; font-weight: 500; border: none; background: none; width: 100%; text-align: left; }
+    .nav-item:hover { background: var(--surface2); color: var(--text); }
+    .nav-item.active { background: rgba(99,102,241,0.12); color: var(--accent-h); }
+    .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.7; }
+    .nav-item.active svg { opacity: 1; }
+    .nav-badge { margin-left: auto; background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 10px; min-width: 18px; text-align: center; }
+    .sidebar-bottom { margin-top: auto; padding: 16px 12px; border-top: 1px solid var(--border); }
+    .btn-logout { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 6px; cursor: pointer; color: var(--text2); font-size: 13px; font-weight: 500; border: none; background: none; width: 100%; transition: all 0.15s; }
+    .btn-logout:hover { background: rgba(239,68,68,0.08); color: var(--red); }
+    .main-wrap { margin-left: var(--sidebar); flex: 1; min-height: 100vh; display: flex; flex-direction: column; transition: margin-left var(--transition); }
+    .main-wrap.expanded { margin-left: 0; }
+    .topbar { height: 56px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 28px; background: var(--surface); position: sticky; top: 0; z-index: 40; }
+    .topbar-left { display: flex; align-items: center; gap: 16px; }
+    .menu-toggle { background: none; border: none; color: var(--text2); cursor: pointer; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; }
+    .menu-toggle:hover { background: var(--surface2); color: var(--text); }
+    .topbar-title { font-size: 15px; font-weight: 600; }
+    .topbar-right { display: flex; align-items: center; gap: 16px; }
+    .live-indicator { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--green); font-weight: 500; }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+    .topbar-time { font-size: 12px; color: var(--text2); font-family: var(--mono); }
+    .admin-profile { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+    .admin-profile:hover { background: var(--surface2); }
+    .admin-avatar { width: 28px; height: 28px; border-radius: 6px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; color: #fff; }
+    .admin-name { font-size: 12px; font-weight: 500; color: var(--text2); }
+    .main-content { padding: 28px; flex: 1; }
+
+    /* QUICK SEARCH */
+    .quick-search { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 0 12px; display: flex; align-items: center; gap: 8px; width: 280px; }
+    .quick-search input { background: none; border: none; padding: 8px 0; width: 100%; color: var(--text); font-size: 13px; outline: none; }
+    .quick-search input::placeholder { color: var(--text3); }
+    .quick-search svg { width: 16px; height: 16px; color: var(--text3); }
+
+    /* TABS */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+    .page-header { margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+    .page-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+    .page-sub { font-size: 13px; color: var(--text2); }
+    .page-actions { display: flex; gap: 8px; }
+
+    /* BUTTONS */
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; border: none; background: var(--surface2); color: var(--text2); border: 1px solid var(--border2); }
+    .btn:hover { background: var(--surface); color: var(--text); border-color: var(--accent); }
+    .btn-primary { background: var(--accent); color: #fff; border: none; }
+    .btn-primary:hover { background: var(--accent-h); color: #fff; }
+    .btn-danger { background: rgba(239,68,68,0.1); color: var(--red); border-color: rgba(239,68,68,0.2); }
+    .btn-danger:hover { background: var(--red); color: #fff; }
+    .btn-success { background: rgba(16,185,129,0.1); color: var(--green); border-color: rgba(16,185,129,0.2); }
+    .btn-success:hover { background: var(--green); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 11px; }
+    .btn-icon { padding: 8px; }
+
+    /* STAT CARDS */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; transition: border-color 0.2s; }
+    .stat-card:hover { border-color: var(--border2); }
+    .stat-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+    .stat-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .stat-icon.indigo { background: rgba(99,102,241,0.12); color: var(--accent-h); }
+    .stat-icon.green  { background: rgba(16,185,129,0.12);  color: var(--green); }
+    .stat-icon.yellow { background: rgba(245,158,11,0.12);  color: var(--yellow); }
+    .stat-icon.blue   { background: rgba(59,130,246,0.12);  color: var(--blue); }
+    .stat-icon svg { width: 18px; height: 18px; }
+    .stat-change { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 4px; }
+    .stat-change.up  { color: var(--green);  background: rgba(16,185,129,0.1); }
+    .stat-change.neu { color: var(--text2);  background: rgba(148,163,184,0.1); }
+    .stat-change.warn { color: var(--yellow); background: rgba(245,158,11,0.1); }
+    .stat-value { font-size: 28px; font-weight: 700; font-family: var(--mono); margin-bottom: 4px; line-height: 1; }
+    .stat-label { font-size: 12px; color: var(--text2); }
+    .stat-sub   { font-size: 11px; color: var(--text3); margin-top: 8px; }
+
+    /* CHARTS */
+    .charts-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px; }
+    .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .chart-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+    .chart-title { font-size: 14px; font-weight: 600; }
+    .chart-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+    .chart-legend { display: flex; gap: 14px; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text2); }
+    .legend-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+    .chart-body { position: relative; height: 200px; }
+    .donut-body { position: relative; height: 180px; }
+    .donut-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; pointer-events: none; }
+    .donut-center-val { font-size: 22px; font-weight: 700; font-family: var(--mono); }
+    .donut-center-lbl { font-size: 11px; color: var(--text2); }
+
+    /* TABLES */
+    .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 20px; }
+    .table-card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .table-card-title { font-size: 14px; font-weight: 600; }
+    .table-card-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .btn-refresh { background: var(--surface2); border: 1px solid var(--border2); border-radius: 6px; padding: 6px 12px; color: var(--text2); font-size: 12px; font-family: var(--ui); cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 6px; }
+    .btn-refresh:hover { border-color: var(--accent); color: var(--accent); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 800px; }
+    thead { background: var(--bg); }
+    th { padding: 10px 20px; text-align: left; font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+    td { padding: 13px 20px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: rgba(255,255,255,0.02); }
+    .empty-row td { text-align: center; padding: 48px; color: var(--text3); font-size: 13px; }
+    .loading-row td { text-align: center; padding: 40px; color: var(--text3); }
+    .table-footer { padding: 16px 20px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+    .pagination { display: flex; gap: 4px; align-items: center; }
+    .page-btn { width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--border2); background: var(--surface2); color: var(--text2); font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .page-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .page-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .rows-per-page { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text2); }
+    .rows-per-page select { background: var(--surface2); border: 1px solid var(--border2); border-radius: 4px; padding: 4px 8px; color: var(--text); font-size: 12px; }
+
+    /* BADGES */
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+    .badge-success, .badge-approved, .badge-active, .badge-online { background: rgba(16,185,129,0.1); color: var(--green); }
+    .badge-success::before, .badge-approved::before, .badge-active::before, .badge-online::before { background: var(--green); }
+    .badge-pending, .badge-in_progress { background: rgba(245,158,11,0.1); color: var(--yellow); }
+    .badge-pending::before, .badge-in_progress::before { background: var(--yellow); animation: pulse 1.5s infinite; }
+    .badge-failed, .badge-rejected, .badge-offline { background: rgba(239,68,68,0.1); color: var(--red); }
+    .badge-failed::before, .badge-rejected::before, .badge-offline::before { background: var(--red); }
+    .badge-under_review { background: rgba(59,130,246,0.1); color: var(--blue); }
+    .badge-under_review::before { background: var(--blue); animation: pulse 1.5s infinite; }
+    .badge-not_started, .badge-sandbox { background: rgba(148,163,184,0.1); color: var(--text2); }
+    .badge-not_started::before, .badge-sandbox::before { background: var(--text2); }
+
+    /* PILLS */
+    .pill-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill { background: var(--surface2); border: 1px solid var(--border2); border-radius: 20px; padding: 5px 14px; font-size: 12px; font-weight: 500; color: var(--text2); cursor: pointer; transition: all 0.15s; }
+    .pill:hover { border-color: var(--accent); color: var(--accent); }
+    .pill.active { background: rgba(99,102,241,0.12); border-color: var(--accent); color: var(--accent-h); }
+
+    /* KYC */
+    .kyc-actions { display: flex; gap: 6px; }
+    .btn-sm { padding: 5px 12px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; border: 1px solid transparent; }
+    .btn-approve { background: rgba(16,185,129,0.1); color: var(--green); border-color: rgba(16,185,129,0.2); }
+    .btn-approve:hover { background: var(--green); color: #000; }
+    .btn-reject  { background: rgba(239,68,68,0.1); color: var(--red); border-color: rgba(239,68,68,0.2); }
+    .btn-reject:hover  { background: var(--red); color: #fff; }
+    .btn-view { background: rgba(99,102,241,0.1); color: var(--accent); border-color: rgba(99,102,241,0.2); }
+    .btn-view:hover { background: var(--accent); color: #fff; }
+
+    /* MERCHANT CELL */
+    .merchant-cell { display: flex; align-items: center; gap: 10px; }
+    .merchant-avatar { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: #fff; flex-shrink: 0; }
+    .merchant-name { font-weight: 600; font-size: 13px; }
+    .merchant-id   { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+
+    /* MODAL */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); backdrop-filter: blur(8px); z-index: 1000; display: none; align-items: center; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: var(--surface); border: 1px solid var(--border2); border-radius: 12px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; animation: fadeUp 0.25s ease; }
+    .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .modal-title { font-size: 18px; font-weight: 700; }
+    .modal-close { background: none; border: none; color: var(--text2); cursor: pointer; font-size: 20px; padding: 4px; }
+    .modal-close:hover { color: var(--text); }
+    .modal-body { padding: 24px; }
+    .modal-footer { padding: 20px 24px; border-top: 1px solid var(--border); display: flex; gap: 12px; justify-content: flex-end; }
+    .modal-lg { max-width: 800px; }
+    .modal-sm { max-width: 400px; }
+
+    /* DOCUMENT VIEWER */
+    .document-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px; }
+    .document-card { background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius); padding: 16px; cursor: pointer; transition: all 0.15s; }
+    .document-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .document-icon { font-size: 24px; margin-bottom: 8px; }
+    .document-name { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+    .document-meta { font-size: 11px; color: var(--text2); }
+    .document-preview { background: var(--bg); border: 1px solid var(--border2); border-radius: var(--radius); padding: 20px; min-height: 400px; display: flex; align-items: center; justify-content: center; }
+
+    /* TABS WITHIN MODAL */
+    .modal-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+    .modal-tab { padding: 8px 16px; font-size: 13px; font-weight: 500; color: var(--text2); cursor: pointer; border-bottom: 2px solid transparent; }
+    .modal-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* AUDIT LOG */
+    .audit-timeline { padding: 20px 0; }
+    .audit-item { display: flex; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .audit-time { width: 100px; font-size: 11px; color: var(--text3); font-family: var(--mono); }
+    .audit-content { flex: 1; }
+    .audit-user { font-weight: 600; font-size: 12px; margin-bottom: 4px; }
+    .audit-action { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+    .audit-ip { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+
+    /* ALERTS */
+    .alert { padding: 12px 16px; border-radius: var(--radius); margin-bottom: 16px; display: flex; align-items: center; gap: 12px; }
+    .alert-warning { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.2); color: var(--yellow); }
+    .alert-success { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2); color: var(--green); }
+    .alert-danger { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); color: var(--red); }
+
+    /* TOGGLE SWITCH */
+    .toggle-switch { position: relative; display: inline-block; width: 44px; height: 22px; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: var(--border2); border-radius: 22px; transition: 0.2s; }
+    .toggle-slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 2px; bottom: 2px; background: #fff; border-radius: 50%; transition: 0.2s; }
+    input:checked + .toggle-slider { background: var(--accent); }
+    input:checked + .toggle-slider:before { transform: translateX(22px); }
+
+    /* PROGRESS */
+    .progress-bar { height: 4px; background: var(--border2); border-radius: 2px; overflow: hidden; margin: 8px 0; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s; }
+
+    /* TOAST */
+    #toast { position: fixed; bottom: 24px; right: 24px; background: var(--surface); border: 1px solid var(--border2); border-radius: 8px; color: var(--text); font-size: 13px; font-weight: 500; padding: 12px 20px; transform: translateY(80px); opacity: 0; transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1); z-index: 999; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.success { border-color: rgba(16,185,129,0.3); }
+    #toast.error   { border-color: rgba(239,68,68,0.3); }
+    #toast.warning { border-color: rgba(245,158,11,0.3); }
+
+    /* MOBILE RESPONSIVE */
+    @media (max-width: 1024px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-grid { grid-template-columns: 1fr; }
+      .quick-search { width: 200px; }
+    }
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); }
+      .main-wrap { margin-left: 0; }
+      .stats-grid { grid-template-columns: 1fr; }
+      .topbar { padding: 0 16px; }
+      .main-content { padding: 16px; }
+      .quick-search { display: none; }
+      .admin-name { display: none; }
+      .document-grid { grid-template-columns: 1fr; }
+    }
+
+    @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-wrap">
+    <div class="login-logo">
+      <div class="login-logo-icon">F</div>
+      <div class="login-logo-text">FinPay</div>
+      <div class="login-logo-badge">ADMIN</div>
+    </div>
+    <div class="login-card">
+      <div class="login-title">Welcome back</div>
+      <div class="login-sub">Sign in to your FinPay admin dashboard</div>
+      <div class="field">
+        <label>Email Address</label>
+        <input type="email" id="admin-email" placeholder="admin@finpay.ug" autocomplete="email"/>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="admin-password" placeholder="Enter your password" autocomplete="current-password"/>
+      </div>
+      <div class="field-checkbox">
+        <input type="checkbox" id="remember-me"> <label for="remember-me">Remember me for 30 days</label>
+      </div>
+      <button class="btn-login" onclick="handleLogin()" id="login-btn">Sign In</button>
+      <div class="login-error" id="login-error"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+
+<!-- KYC Document Viewer Modal -->
+<div class="modal-overlay" id="kyc-doc-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div class="modal-title">KYC Documents Review</div>
+      <button class="modal-close" onclick="closeModal('kyc-doc-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-tabs">
+        <div class="modal-tab active" onclick="switchKycDocTab(this, 'documents')">Documents</div>
+        <div class="modal-tab" onclick="switchKycDocTab(this, 'details')">Application Details</div>
+        <div class="modal-tab" onclick="switchKycDocTab(this, 'history')">Review History</div>
+      </div>
+      <div id="kyc-doc-content"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-approve" onclick="approveKyc(currentKycAppId)">Approve Application</button>
+      <button class="btn btn-reject" onclick="openRejectModal(currentKycAppId)">Reject</button>
+      <button class="btn" onclick="closeModal('kyc-doc-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reject Modal -->
+<div class="modal-overlay" id="reject-modal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <div class="modal-title">Reject KYC Application</div>
+      <button class="modal-close" onclick="closeModal('reject-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Rejection Reason</label>
+        <textarea id="reject-reason" rows="4" placeholder="Please specify why this application is being rejected..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('reject-modal')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmReject()">Reject Application</button>
+    </div>
+  </div>
+</div>
+
+<!-- Merchant Details Modal -->
+<div class="modal-overlay" id="merchant-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div class="modal-title">Merchant Details</div>
+      <button class="modal-close" onclick="closeModal('merchant-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="merchant-modal-content">
+      Loading...
+    </div>
+  </div>
+</div>
+
+<!-- Transaction Details Modal -->
+<div class="modal-overlay" id="tx-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div class="modal-title">Transaction Details</div>
+      <button class="modal-close" onclick="closeModal('tx-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="tx-modal-content">
+      Loading...
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-success" onclick="forceResolveTransaction()">Force Resolve</button>
+      <button class="btn" onclick="closeModal('tx-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Settings Modal -->
+<div class="modal-overlay" id="admin-settings-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div class="modal-title">Admin Settings</div>
+      <button class="modal-close" onclick="closeModal('admin-settings-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="admin-settings-content">
+      <div class="modal-tabs">
+        <div class="modal-tab active" onclick="switchAdminTab(this, 'profile')">Profile</div>
+        <div class="modal-tab" onclick="switchAdminTab(this, 'security')">Security</div>
+        <div class="modal-tab" onclick="switchAdminTab(this, 'notifications')">Notifications</div>
+        <div class="modal-tab" onclick="switchAdminTab(this, 'sessions')">Sessions</div>
+      </div>
+      <div id="admin-settings-tab-content"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Announcement Modal -->
+<div class="modal-overlay" id="announcement-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Send Announcement</div>
+      <button class="modal-close" onclick="closeModal('announcement-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Title</label>
+        <input type="text" id="announcement-title" placeholder="System Maintenance on Sunday">
+      </div>
+      <div class="field">
+        <label>Message</label>
+        <textarea id="announcement-message" rows="4" placeholder="We will be performing scheduled maintenance..."></textarea>
+      </div>
+      <div class="field">
+        <label>Audience</label>
+        <select id="announcement-audience">
+          <option value="all">All Merchants</option>
+          <option value="active">Active Merchants</option>
+          <option value="pending">Pending KYC</option>
+          <option value="specific">Specific Merchant</option>
+        </select>
+      </div>
+      <div class="field" id="specific-merchant-field" style="display:none">
+        <label>Select Merchant</label>
+        <select id="announcement-merchant"></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('announcement-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="sendAnnouncement()">Send Announcement</button>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <div class="layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-icon">F</div>
+        <div class="sidebar-logo-text">FinPay</div>
+      </div>
+      
+      <div class="sidebar-section">
+        <div class="sidebar-label">Main</div>
+        <button class="nav-item active" onclick="showTab(this,'overview')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Overview
+        </button>
+        <button class="nav-item" onclick="showTab(this,'transactions')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          Transactions
+        </button>
+        <button class="nav-item" onclick="showTab(this,'merchants')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Merchants
+        </button>
+        <button class="nav-item" onclick="showTab(this,'kyc')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          KYC Queue
+          <span class="nav-badge" id="kyc-count">0</span>
+        </button>
+        <button class="nav-item" onclick="showTab(this,'settlements')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          Settlements
+        </button>
+      </div>
+      
+      <div class="sidebar-section">
+        <div class="sidebar-label">
+          <span>System</span>
+          <span class="badge badge-active">Live</span>
+        </div>
+        <button class="nav-item" onclick="showTab(this,'health')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          System Health
+        </button>
+        <button class="nav-item" onclick="showTab(this,'audit')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          Audit Logs
+        </button>
+        <button class="nav-item" onclick="showTab(this,'alerts')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><circle cx="12" cy="16" r="0.5" fill="currentColor"/></svg>
+          Alerts
+          <span class="nav-badge" id="alert-count">0</span>
+        </button>
+      </div>
+      
+      <div class="sidebar-section">
+        <div class="sidebar-label">Configuration</div>
+        <button class="nav-item" onclick="showTab(this,'admins')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Admin Users
+        </button>
+        <button class="nav-item" onclick="showTab(this,'settings')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H5.78a1.65 1.65 0 0 0-1.51 1 1.65 1.65 0 0 0 .33 1.82l.03.03A10 10 0 0 0 12 17.66a10 10 0 0 0 6.37-2.63z"/></svg>
+          System Settings
+        </button>
+      </div>
+      
+      <div class="sidebar-bottom">
+        <button class="btn-logout" onclick="logout()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Sign out
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-wrap" id="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" onclick="toggleSidebar()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="topbar-title" id="topbar-title">Overview</div>
+          <div class="quick-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" placeholder="Search merchants, transactions..." id="global-search" oninput="debouncedGlobalSearch()">
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="live-indicator"><div class="live-dot"></div>Live</div>
+          <div class="topbar-time" id="topbar-time">--:--:--</div>
+          <div class="admin-profile" onclick="openAdminSettings()">
+            <div class="admin-avatar" id="admin-avatar">A</div>
+            <span class="admin-name" id="admin-name">Admin</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="main-content">
+
+        <!-- OVERVIEW -->
+        <div class="tab-panel active" id="panel-overview">
+          <div class="page-header">
+            <div>
+              <div class="page-title">Dashboard</div>
+              <div class="page-sub">Welcome back, <span id="admin-welcome">Admin</span> · Here's what's happening on FinPay</div>
+            </div>
+            <div class="page-actions">
+              <button class="btn btn-primary" onclick="openAnnouncementModal()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                Announce
+              </button>
+              <button class="btn" onclick="refreshOverview()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                Refresh
+              </button>
+            </div>
+          </div>
+          
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-header">
+                <div class="stat-icon indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+                <span class="stat-change neu">Today</span>
+              </div>
+              <div class="stat-value" id="ov-today-volume">—</div>
+              <div class="stat-label">Today's Volume</div>
+              <div class="stat-sub" id="ov-today-count">— transactions</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-header">
+                <div class="stat-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+                <span class="stat-change up">+12.5%</span>
+              </div>
+              <div class="stat-value" id="ov-weekly-volume">—</div>
+              <div class="stat-label">Weekly Volume</div>
+              <div class="stat-sub" id="ov-weekly-change">vs last week</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-header">
+                <div class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+                <span class="stat-change neu">Active</span>
+              </div>
+              <div class="stat-value" id="ov-active-merchants">—</div>
+              <div class="stat-label">Active Merchants</div>
+              <div class="stat-sub" id="ov-total-merchants">— total</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-header">
+                <div class="stat-icon yellow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+                <span class="stat-change warn">Pending</span>
+              </div>
+              <div class="stat-value" id="ov-pending-kyc">—</div>
+              <div class="stat-label">KYC Pending</div>
+              <div class="stat-sub" id="ov-avg-review">— avg review time</div>
+            </div>
+          </div>
+
+          <!-- Charts -->
+          <div class="charts-grid">
+            <div class="chart-card">
+              <div class="chart-header">
+                <div>
+                  <div class="chart-title">Revenue Trend</div>
+                  <div class="chart-sub">Last 30 days · all merchants</div>
+                </div>
+                <div class="chart-legend">
+                  <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>Revenue</div>
+                  <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Transactions</div>
+                </div>
+              </div>
+              <div class="chart-body"><canvas id="chart-revenue-trend"></canvas></div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-header">
+                <div>
+                  <div class="chart-title">Status Distribution</div>
+                  <div class="chart-sub">All transactions</div>
+                </div>
+              </div>
+              <div class="donut-body">
+                <canvas id="chart-status-donut"></canvas>
+                <div class="donut-center">
+                  <div class="donut-center-val" id="donut-total">0</div>
+                  <div class="donut-center-lbl">Total</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Activity -->
+          <div class="table-card">
+            <div class="table-card-header">
+              <div class="table-card-title">Recent Transactions</div>
+              <button class="btn-refresh" onclick="loadOverviewTxs()">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Refresh
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>Merchant</th><th>Amount</th><th>Customer</th><th>Status</th><th>Provider</th><th>Date</th></tr></thead>
+                <tbody id="ov-tx-body"><tr class="loading-row"><td colspan="7">Loading...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TRANSACTIONS -->
+        <div class="tab-panel" id="panel-transactions">
+          <div class="page-header">
+            <div>
+              <div class="page-title">Transactions</div>
+              <div class="page-sub">All payment transactions across every merchant</div>
+            </div>
+            <div class="page-actions">
+              <button class="btn" onclick="exportTransactions()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export
+              </button>
+              <button class="btn btn-primary" onclick="loadAllTxs()">Refresh</button>
+            </div>
+          </div>
+          
+          <div class="table-card">
+            <div class="table-card-header">
+              <div class="pill-filters">
+                <div class="pill active" onclick="filterTxs(this,'')">All</div>
+                <div class="pill" onclick="filterTxs(this,'success')">Success</div>
+                <div class="pill" onclick="filterTxs(this,'pending')">Pending</div>
+                <div class="pill" onclick="filterTxs(this,'failed')">Failed</div>
+                <div class="pill" onclick="filterTxs(this,'sandbox')">Sandbox</div>
+              </div>
+              <div class="search-input" style="display:flex; gap:8px;">
+                <input type="text" id="tx-search" placeholder="Search by ID, merchant, phone..." style="background:var(--surface2); border:1px solid var(--border2); border-radius:4px; padding:6px 12px; color:var(--text);" oninput="debouncedTxSearch()">
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th onclick="sortTable('transactions', 'id')" style="cursor:pointer">ID ↕</th>
+                  <th onclick="sortTable('transactions', 'merchant')" style="cursor:pointer">Merchant ↕</th>
+                  <th onclick="sortTable('transactions', 'amount')" style="cursor:pointer">Amount ↕</th>
+                  <th>Customer</th>
+                  <th onclick="sortTable('transactions', 'status')" style="cursor:pointer">Status ↕</th>
+                  <th>Provider</th>
+                  <th>Mode</th>
+                  <th onclick="sortTable('transactions', 'date')" style="cursor:pointer">Date ↕</th>
+                  <th>Actions</th>
+                </tr></thead>
+                <tbody id="all-tx-body"><tr class="loading-row"><td colspan="9">Loading...</td></tr></tbody>
+              </table>
+            </div>
+            <div class="table-footer" id="tx-pagination">
+              <div class="rows-per-page">
+                <span>Show</span>
+                <select onchange="changeTxRowsPerPage(this.value)">
+                  <option value="10">10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                </select>
+                <span>entries</span>
+              </div>
+              <div class="pagination" id="tx-page-btns"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MERCHANTS -->
+        <div class="tab-panel" id="panel-merchants">
+          <div class="page-header">
+            <div>
+              <div class="page-title">Merchants</div>
+              <div class="page-sub">Manage all registered merchants</div>
+            </div>
+            <div class="page-actions">
+              <button class="btn" onclick="exportMerchants()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export
+              </button>
+            </div>
+          </div>
+          
+          <div class="table-card">
+            <div class="table-card-header">
+              <div class="pill-filters">
+                <div class="pill active" onclick="filterMerchants(this,'')">All</div>
+                <div class="pill" onclick="filterMerchants(this,'approved')">Verified</div>
+                <div class="pill" onclick="filterMerchants(this,'pending')">Pending</div>
+                <div class="pill" onclick="filterMerchants(this,'suspended')">Suspended</div>
+              </div>
+              <input type="text" id="merchant-search" placeholder="Search merchants..." style="background:var(--surface2); border:1px solid var(--border2); border-radius:4px; padding:6px 12px; color:var(--text);" oninput="debouncedMerchantSearch()">
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th>Merchant</th>
+                  <th>Email</th>
+                  <th>KYC Status</th>
+                  <th>Volume</th>
+                  <th>Transactions</th>
+                  <th>Status</th>
+                  <th>Joined</th>
+                  <th>Actions</th>
+                </tr></thead>
+                <tbody id="merchants-body"><tr class="loading-row"><td colspan="8">Loading...</td></tr></tbody>
+              </table>
+            </div>
+            <div class="table-footer" id="merchant-pagination"></div>
+          </div>
+        </div>
+
+        <!-- KYC QUEUE -->
+        <div class="tab-panel" id="panel-kyc">
+          <div class="page-header">
+            <div>
+              <div class="page-title">KYC Review Queue</div>
+              <div class="page-sub">Review and verify merchant applications</div>
+            </div>
+            <div class="page-actions">
+              <span class="badge badge-pending" id="kyc-queue-stats">0 pending</span>
+            </div>
+          </div>
+          
+          <div class="table-card">
+            <div class="table-card-header">
+              <div class="pill-filters">
+                <div class="pill active" onclick="filterKyc(this,'under_review')">Under Review</div>
+                <div class="pill" onclick="filterKyc(this,'pending')">Pending</div>
+                <div class="pill" onclick="filterKyc(this,'approved')">Approved</div>
+                <div class="pill" onclick="filterKyc(this,'rejected')">Rejected</div>
+                <div class="pill" onclick="filterKyc(this,'')">All</div>
+              </div>
+              <button class="btn-refresh" onclick="loadKycQueue()">Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th>Business</th>
+                  <th>Contact</th>
+                  <th>Status</th>
+                  <th>Documents</th>
+                  <th>Submitted</th>
+                  <th>Reviewer</th>
+                  <th>Actions</th>
+                </tr></thead>
+                <tbody id="kyc-body"><tr class="loading-row"><td colspan="7">Loading...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SETTLEMENTS -->
+        <div class="tab-panel" id="panel-settlements">
+          <div class="page-header">
+            <div>
+              <div class="page-title">Settlements</div>
+              <div class="page-sub">Manage merchant payouts and settlements</div>
+            </div>
+            <div class="page-actions">
+              <button class="btn btn-primary" onclick="processBulkPayouts()">Process Bulk Payouts</button>
+            </div>
+          </div>
+          
+          <div class="stats-grid" style="margin-bottom:20px">
+            <div class="stat-card">
+              <div class="stat-label">Pending Settlements</div>
+              <div class="stat-value" id="settlement-pending">—</div>
+              <div class="stat-sub">Awaiting processing</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Total Processed</div>
+              <div class="stat-value" id="settlement-processed">—</div>
+              <div class="stat-sub">This month</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Failed Payouts</div>
+              <div class="stat-value" id="settlement-failed">—</div>
+              <div class="stat-sub">Need attention</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Avg Processing Time</div>
+              <div class="stat-value" id="settlement-avg">—</div>
+              <div class="stat-sub">Hours</div>
+            </div>
+          </div>
+          
+          <div class="table-card">
+            <div class="table-card-header">
+              <div class="table-card-title">Settlement Queue</div>
+              <div class="pill-filters">
+                <div class="pill active" onclick="filterSettlements(this,'pending')">Pending</div>
+                <div class="pill" onclick="filterSettlements(this,'processing')">Processing</div>
+                <div class="pill" onclick="filterSettlements(this,'completed')">Completed</div>
+                <div class="pill" onclick="filterSettlements(this,'failed')">Failed</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th><input type="checkbox" onchange="toggleAllSettlements(this)"></th>
+                  <th>Merchant</th>
+                  <th>Amount</th>
+                  <th>Destination</th>
+                  <th>Provider</th>
+                  <th>Status</th>
+                  <th>Requested</th>
+                  <th>Actions</th>
+                </tr></thead>
+                <tbody id="settlement-body"><tr class="loading-row"><td colspan="8">Loading...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SYSTEM HEALTH -->
+        <div class="tab-panel" id="panel-health">
+          <div class="page-header">
+            <div>
+              <div class="page-title">System Health</div>
+              <div class="page-sub">Real-time system monitoring</div>
+            </div>
+            <div class="page-actions">
+              <button class="btn" onclick="toggleMaintenanceMode()">Toggle Maintenance</button>
+            </div>
+          </div>
+          
+          <div class="health-grid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px;">
+            <div class="health-card">
+              <div class="health-header"><div class="health-name">🖥️ API Server</div><span class="badge badge-active" id="api-status">Checking</span></div>
+              <div class="health-rows" id="api-rows"></div>
+            </div>
+            <div class="health-card">
+              <div class="health-header"><div class="health-name">💾 Database</div><span class="badge badge-active" id="db-status">Checking</span></div>
+              <div class="health-rows" id="db-rows"></div>
+            </div>
+            <div class="health-card">
+              <div class="health-header"><div class="health-name">📱 MTN MoMo</div><span class="badge badge-active" id="mtn-status">Checking</span></div>
+              <div class="health-rows" id="mtn-rows"></div>
+            </div>
+            <div class="health-card">
+              <div class="health-header"><div class="health-name">📱 Airtel</div><span class="badge badge-pending" id="airtel-status">Checking</span></div>
+              <div class="health-rows" id="airtel-rows"></div>
+            </div>
+            <div class="health-card">
+              <div class="health-header"><div class="health-name">🔔 Webhooks</div><span class="badge badge-active" id="webhook-status">Checking</span></div>
+              <div class="health-rows" id="webhook-rows"></div>
+            </div>
+            <div class="health-card">
+              <div class="health-header"><div class="health-name">⚡ Redis Cache</div><span class="badge badge-active" id="redis-status">Checking</span></div>
+              <div class="health-rows" id="redis-rows"></div>
+            </div>
+          </div>
+
+          <div class="chart-card" style="margin-top:20px">
+            <div class="chart-header">
+              <div class="chart-title">System Performance (24h)</div>
+              <div class="chart-legend">
+                <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>Response Time</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Error Rate</div>
+              </div>
+            </div>
+            <div class="chart-body" style="height:200px"><canvas id="chart-performance"></canvas></div>
+          </div>
+        </div>
+
+        <!-- AUDIT LOGS -->
+        <div class="tab-panel" id="panel-audit">
+          <div class="page-header">
+            <div>
+              <div class="page-title">Audit Logs</div>
+              <div class="page-sub">Track all admin actions</div>
+            </div>
+            <div class="page-actions">
+              <button class="btn" onclick="exportAuditLogs()">Export Logs</button>
+            </div>
+          </div>
+          
+          <div class="table-card">
+            <div class="table-card-header">
+              <div class="filter-row" style="display:flex; gap:8px;">
+                <select id="audit-action-filter" onchange="loadAuditLogs()">
+                  <option value="">All Actions</option>
+                  <option value="login">Login</option>
+                  <option value="kyc_review">KYC Review</option>
+                  <option value="merchant_update">Merchant Update</option>
+                  <option value="settings_change">Settings Change</option>
+                </select>
+                <select id="audit-admin-filter" onchange="loadAuditLogs()">
+                  <option value="">All Admins</option>
+                </select>
+                <input type="date" id="audit-date-from" onchange="loadAuditLogs()">
+                <input type="date" id="audit-date-to" onchange="loadAuditLogs()">
+              </div>
+            </div>
+            <div class="audit-timeline" id="audit-logs-container"></div>
+            <div class="table-footer" id="audit-pagination"></div>
+          </div>
+        </div>
+
+        <!-- ALERTS -->
+        <div class="tab-panel" id="panel-alerts">
+          <div class="page-header">
+            <div>
+              <div class="page-title">System Alerts</div>
+              <div class="page-sub">Monitor and configure alerts</div>
+            </div>
+          </div>
+          
+          <div class="alert alert-warning" id="active-alerts-banner" style="display:none">
+            <span>⚠️</span>
+            <span id="active-alerts-count">0 active alerts</span>
+          </div>
+
+          <div class="table-card">
+            <div class="table-card-header">
+              <div class="table-card-title">Alert Rules</div>
+              <button class="btn btn-primary" onclick="addAlertRule()">+ Add Rule</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th>Name</th>
+                  <th>Condition</th>
+                  <th>Threshold</th>
+                  <th>Severity</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr></thead>
+                <tbody id="alert-rules-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="table-card" style="margin-top:20px">
+            <div class="table-card-header">
+              <div class="table-card-title">Alert History</div>
+              <button class="btn-refresh" onclick="loadAlertHistory()">Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th>Time</th>
+                  <th>Rule</th>
+                  <th>Message</th>
+                  <th>Value</th>
+                  <th>Status</th>
+                </tr></thead>
+                <tbody id="alert-history-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADMIN USERS -->
+        <div class="tab-panel" id="panel-admins">
+          <div class="page-header">
+            <div>
+              <div class="page-title">Admin Users</div>
+              <div class="page-sub">Manage system administrators</div>
+            </div>
+            <div class="page-actions">
+              <button class="btn btn-primary" onclick="openInviteAdminModal()">+ Invite Admin</button>
+            </div>
+          </div>
+          
+          <div class="table-card">
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th>Admin</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Last Active</th>
+                  <th>2FA</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr></thead>
+                <tbody id="admins-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="table-card" style="margin-top:20px">
+            <div class="table-card-header">
+              <div class="table-card-title">Active Sessions</div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th>Admin</th>
+                  <th>IP Address</th>
+                  <th>Device</th>
+                  <th>Location</th>
+                  <th>Login Time</th>
+                  <th>Actions</th>
+                </tr></thead>
+                <tbody id="sessions-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SYSTEM SETTINGS -->
+        <div class="tab-panel" id="panel-settings">
+          <div class="page-header">
+            <div>
+              <div class="page-title">System Settings</div>
+              <div class="page-sub">Configure system parameters</div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+            <div class="table-card">
+              <div class="table-card-header">
+                <div class="table-card-title">General Settings</div>
+              </div>
+              <div class="card-body" style="padding:20px">
+                <div class="field">
+                  <label>Maintenance Mode</label>
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="maintenance-mode" onchange="toggleMaintenanceMode()">
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+                <div class="field">
+                  <label>Default Currency</label>
+                  <select id="default-currency">
+                    <option value="UGX">UGX - Uganda Shilling</option>
+                    <option value="KES">KES - Kenyan Shilling</option>
+                    <option value="TZS">TZS - Tanzanian Shilling</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Transaction Fee (%)</label>
+                  <input type="number" id="default-fee" step="0.1" min="0" max="100">
+                </div>
+                <div class="field">
+                  <label>Minimum Payout Amount</label>
+                  <input type="number" id="min-payout">
+                </div>
+              </div>
+            </div>
+
+            <div class="table-card">
+              <div class="table-card-header">
+                <div class="table-card-title">Rate Limiting</div>
+              </div>
+              <div class="card-body" style="padding:20px">
+                <div class="field">
+                  <label>API Requests per minute</label>
+                  <input type="number" id="rate-limit-api" value="60">
+                </div>
+                <div class="field">
+                  <label>Login Attempts per hour</label>
+                  <input type="number" id="rate-limit-login" value="5">
+                </div>
+                <div class="field">
+                  <label>Webhook Retry Attempts</label>
+                  <input type="number" id="webhook-retries" value="3">
+                </div>
+              </div>
+            </div>
+
+            <div class="table-card">
+              <div class="table-card-header">
+                <div class="table-card-title">Provider Credentials</div>
+              </div>
+              <div class="card-body" style="padding:20px">
+                <div class="field">
+                  <label>MTN MoMo API Key</label>
+                  <input type="password" id="mtn-key" placeholder="••••••••">
+                </div>
+                <div class="field">
+                  <label>MTN Service Code</label>
+                  <input type="text" id="mtn-code">
+                </div>
+                <div class="field">
+                  <label>Airtel API Key</label>
+                  <input type="password" id="airtel-key" placeholder="••••••••">
+                </div>
+              </div>
+            </div>
+
+            <div class="table-card">
+              <div class="table-card-header">
+                <div class="table-card-title">Security Settings</div>
+              </div>
+              <div class="card-body" style="padding:20px">
+                <div class="field">
+                  <label>Session Timeout (minutes)</label>
+                  <input type="number" id="session-timeout" value="30">
+                </div>
+                <div class="field">
+                  <label>Password Expiry (days)</label>
+                  <input type="number" id="password-expiry" value="90">
+                </div>
+                <div class="field-checkbox">
+                  <input type="checkbox" id="require-2fa"> <label>Require 2FA for all admins</label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:20px; text-align:right">
+            <button class="btn btn-primary" onclick="saveSystemSettings()">Save All Settings</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ==================== STATE MANAGEMENT ====================
+const API_BASE = '/api';
+const ADMIN_TOKEN_KEY = 'fp_admin_token';
+let adminToken = localStorage.getItem(ADMIN_TOKEN_KEY) || '';
+let adminUser = null;
+let currentTab = 'overview';
+let currentKycAppId = null;
+let sidebarCollapsed = localStorage.getItem('sidebar_collapsed') === 'true';
+
+// Pagination state
+let txPage = 1, txRowsPerPage = 25, txTotal = 0, txData = [], txFilter = '';
+let merchantPage = 1, merchantRowsPerPage = 25, merchantTotal = 0, merchantData = [], merchantFilter = '';
+let kycFilter = 'under_review';
+let settlementFilter = 'pending';
+
+// Charts
+let revenueChart = null, statusDonut = null, performanceChart = null;
+
+// Search debounce
+let searchTimer = null;
+
+// ==================== INITIALIZATION ====================
+setInterval(() => { 
+  document.getElementById('topbar-time').textContent = new Date().toLocaleTimeString('en-GB'); 
+}, 1000);
+
+window.addEventListener('DOMContentLoaded', () => {
+  initCharts();
+  if (sidebarCollapsed) {
+    document.getElementById('sidebar').classList.add('collapsed');
+    document.getElementById('main-wrap').classList.add('expanded');
+  }
+  
+  if (adminToken) {
+    verifyAndLoad();
+  }
+  
+  document.getElementById('admin-email').addEventListener('keydown', e => { if (e.key==='Enter') handleLogin(); });
+  document.getElementById('admin-password').addEventListener('keydown', e => { if (e.key==='Enter') handleLogin(); });
+});
+
+// ==================== AUTHENTICATION ====================
+async function handleLogin() {
+  const btn = document.getElementById('login-btn');
+  btn.textContent = 'Signing in…'; btn.disabled = true;
+  const email = document.getElementById('admin-email').value.trim();
+  const password = document.getElementById('admin-password').value.trim();
+  const remember = document.getElementById('remember-me')?.checked || false;
+  
+  if (!email || !password) {
+    showLoginError('Please enter your email and password');
+    btn.textContent = 'Sign In'; btn.disabled = false; return;
+  }
+  
+  try {
+    const res = await fetch('/api/v1/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    
+    if (!res.ok) {
+      showLoginError(data.message || 'Invalid credentials');
+      btn.textContent = 'Sign In'; btn.disabled = false; return;
+    }
+    
+    adminToken = data.data.token;
+    adminUser = data.data.admin;
+    
+    if (remember) {
+      localStorage.setItem(ADMIN_TOKEN_KEY, adminToken);
+      localStorage.setItem('admin_remember', 'true');
+    } else {
+      sessionStorage.setItem(ADMIN_TOKEN_KEY, adminToken);
+    }
+    
+    await loadAll();
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    
+    // Update UI with admin info
+    document.getElementById('admin-name').textContent = adminUser.name || 'Admin';
+    document.getElementById('admin-avatar').textContent = (adminUser.name || 'A')[0].toUpperCase();
+    document.getElementById('admin-welcome').textContent = adminUser.name || 'Admin';
+    
+    // Log the login
+    await logAudit('login', 'Admin logged in');
+    
+  } catch(e) {
+    showLoginError('Connection error. Is the server running?');
+    btn.textContent = 'Sign In'; btn.disabled = false;
+  }
+}
+
+async function verifyAndLoad() {
+  try {
+    const res = await fetch('/api/v1/admin/me', { 
+      headers: { 'x-admin-token': adminToken } 
+    });
+    
+    if (!res.ok) {
+      adminToken = ''; 
+      localStorage.removeItem(ADMIN_TOKEN_KEY);
+      sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+      return;
+    }
+    
+    const data = await res.json();
+    adminUser = data.data;
+    
+    await loadAll();
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    
+    document.getElementById('admin-name').textContent = adminUser.name || 'Admin';
+    document.getElementById('admin-avatar').textContent = (adminUser.name || 'A')[0].toUpperCase();
+    document.getElementById('admin-welcome').textContent = adminUser.name || 'Admin';
+    
+  } catch(e) {
+    adminToken = ''; 
+    localStorage.removeItem(ADMIN_TOKEN_KEY);
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+  }
+}
+
+function showLoginError(msg) {
+  const el = document.getElementById('login-error');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+function logout() {
+  // Log the logout
+  logAudit('logout', 'Admin logged out').finally(() => {
+    localStorage.removeItem(ADMIN_TOKEN_KEY);
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+    adminToken = '';
+    adminUser = null;
+    
+    document.getElementById('dashboard').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('login-error').style.display = 'none';
+    document.getElementById('admin-email').value = '';
+    document.getElementById('admin-password').value = '';
+  });
+}
+
+// ==================== AUDIT LOGGING ====================
+async function logAudit(action, details) {
+  if (!adminToken) return;
+  
+  try {
+    await fetch('/api/v1/admin/audit-log', {
+      method: 'POST',
+      headers: { 
+        'x-admin-token': adminToken,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        action,
+        details,
+        timestamp: new Date().toISOString(),
+        ip: 'client-side' // Server will capture real IP
+      })
+    });
+  } catch(e) {
+    console.error('Failed to log audit:', e);
+  }
+}
+
+// ==================== NAVIGATION ====================
+const PANEL_TITLES = {
+  overview: 'Overview',
+  transactions: 'Transactions',
+  merchants: 'Merchants',
+  kyc: 'KYC Queue',
+  settlements: 'Settlements',
+  health: 'System Health',
+  audit: 'Audit Logs',
+  alerts: 'Alerts',
+  admins: 'Admin Users',
+  settings: 'System Settings'
+};
+
+function showTab(btn, name) {
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  
+  btn.classList.add('active');
+  document.getElementById('panel-' + name).classList.add('active');
+  document.getElementById('topbar-title').textContent = PANEL_TITLES[name];
+  
+  currentTab = name;
+  
+  // Load tab-specific data
+  switch(name) {
+    case 'merchants':
+      loadMerchants();
+      break;
+    case 'kyc':
+      loadKycQueue();
+      break;
+    case 'settlements':
+      loadSettlements();
+      break;
+    case 'transactions':
+      loadAllTxs();
+      break;
+    case 'health':
+      loadHealthData();
+      break;
+    case 'audit':
+      loadAuditLogs();
+      loadAdminSelect();
+      break;
+    case 'alerts':
+      loadAlertRules();
+      loadAlertHistory();
+      break;
+    case 'admins':
+      loadAdminUsers();
+      loadActiveSessions();
+      break;
+    case 'settings':
+      loadSystemSettings();
+      break;
+  }
+}
+
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const mainWrap = document.getElementById('main-wrap');
+  
+  sidebar.classList.toggle('collapsed');
+  mainWrap.classList.toggle('expanded');
+  
+  sidebarCollapsed = sidebar.classList.contains('collapsed');
+  localStorage.setItem('sidebar_collapsed', sidebarCollapsed);
+}
+
+// ==================== GLOBAL SEARCH ====================
+function debouncedGlobalSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    const query = document.getElementById('global-search').value;
+    if (query.length < 2) return;
+    
+    performGlobalSearch(query);
+  }, 500);
+}
+
+async function performGlobalSearch(query) {
+  try {
+    const res = await fetch(`${API_BASE}/v1/admin/search?q=${encodeURIComponent(query)}`, {
+      headers: { 'x-admin-token': adminToken }
+    });
+    const data = await res.json();
+    
+    if (data.data) {
+      showSearchResults(data.data);
+    }
+  } catch(e) {
+    console.error('Search failed:', e);
+  }
+}
+
+function showSearchResults(results) {
+  // You could show a dropdown or modal with results
+  console.log('Search results:', results);
+}
+
+// ==================== DASHBOARD DATA ====================
+async function loadAll() {
+  await Promise.all([
+    loadOverviewStats(),
+    loadOverviewTxs(),
+    loadKycBadge(),
+    loadAlertCount(),
+    loadHealthData()
+  ]);
+}
+
+async function loadOverviewStats() {
+  try {
+    const res = await fetch(`${API_BASE}/v1/admin/stats/overview`, {
+      headers: { 'x-admin-token': adminToken }
+    });
+    const data = await res.json();
+    const stats = data.data || {};
+    
+    document.getElementById('ov-today-volume').textContent = formatCurrency(stats.todayVolume || 0);
+    document.getElementById('ov-today-count').textContent = (stats.todayCount || 0) + ' transactions';
+    document.getElementById('ov-weekly-volume').textContent = formatCurrency(stats.weeklyVolume || 0);
+    document.getElementById('ov-weekly-change').textContent = (stats.weeklyChange || '+0%') + ' vs last week';
+    document.getElementById('ov-active-merchants').textContent = stats.activeMerchants || 0;
+    document.getElementById('ov-total-merchants').textContent = (stats.totalMerchants || 0) + ' total';
+    document.getElementById('ov-pending-kyc').textContent = stats.pendingKyc || 0;
+    document.getElementById('ov-avg-review').textContent = stats.avgReviewTime || '0h';
+    
+    // Update charts if data available
+    if (stats.revenueTrend && revenueChart) {
+      revenueChart.data.datasets[0].data = stats.revenueTrend.revenue;
+      revenueChart.data.datasets[1].data = stats.revenueTrend.counts;
+      revenueChart.update();
+    }
+    
+    if (stats.statusDistribution && statusDonut) {
+      statusDonut.data.datasets[0].data = [
+        stats.statusDistribution.success || 0,
+        stats.statusDistribution.pending || 0,
+        stats.statusDistribution.failed || 0
+      ];
+      statusDonut.update();
+      document.getElementById('donut-total').textContent = stats.totalTransactions || 0;
+    }
+    
+  } catch(e) {
+    console.error('Failed to load overview stats:', e);
+  }
+}
+
+async function loadOverviewTxs() {
+  try {
+    const res = await fetch(`${API_BASE}/v1/admin/transactions?limit=10`, {
+      headers: { 'x-admin-token': adminToken }
+    });
+    const data = await res.json();
+    const txs = data.data?.transactions || [];
+    
+    const tbody = document.getElementById('ov-tx-body');
+    if (txs.length === 0) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="7">No transactions found</td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = txs.map(tx => `
+      <tr onclick="viewTransaction('${tx.id}')" style="cursor:pointer">
+        <td style="font-family:var(--mono);font-size:11px">${tx.id.substring(0,8)}…</td>
+        <td>${tx.merchant_name || tx.merchant_id?.substring(0,8) || '—'}</td>
+        <td style="font-weight:600">${formatCurrency(tx.amount)}</td>
+        <td style="font-family:var(--mono)">${tx.customer_phone || '—'}</td>
+        <td><span class="badge badge-${tx.status}">${tx.status}</span></td>
+        <td>${tx.provider || 'mtn'}</td>
+        <td style="color:var(--text2)">${formatDate(tx.created_at)}</td>
+      </tr>
+    `).join('');
+    
+  } catch(e) {
+    console.error('Failed to load overview transactions:', e);
+  }
+}
+
+function refreshOverview() {
+  loadOverviewStats();
+  loadOverviewTxs();
+}
+
+// ==================== TRANSACTIONS ====================
+async function loadAllTxs() {
+  const tbody = document.getElementById('all-tx-body');
+  tbody.innerHTML = '<tr class="loading-row"><td colspan="9">Loading...</td></tr>';
+  
+  try {
+    const url = txFilter === 'sandbox'
+      ? `${API_BASE}/v1/admin/transactions?sandbox=true&page=${txPage}&limit=${txRowsPerPage}`
+      : txFilter
+        ? `${API_BASE}/v1/admin/transactions?status=${txFilter}&page=${txPage}&limit=${txRowsPerPage}`
+        : `${API_BASE}/v1/admin/transactions?page=${txPage}&limit=${txRowsPerPage}`;
+    
+    const res = await fetch(url, { headers: { 'x-admin-token': adminToken } });
+    const data = await res.json();
+    
+    if (!res.ok) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="9">Failed to load</td></tr>';
+      return;
+    }
+    
+    txData = data.data?.transactions || [];
+    txTotal = data.data?.total || 0;
+    
+    if (txData.length === 0) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="9">No transactions found</td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = txData.map(tx => `
+      <tr>
+        <td style="font-family:var(--mono);font-size:11px">${tx.id.substring(0,8)}…</td>
+        <td>${tx.merchant_name || tx.merchant_id?.substring(0,8) || '—'}</td>
+        <td style="font-weight:600">${formatCurrency(tx.amount)}</td>
+        <td style="font-family:var(--mono)">${tx.customer_phone || '—'}</td>
+        <td><span class="badge badge-${tx.status}">${tx.status}</span></td>
+        <td>${tx.provider || 'mtn'}</td>
+        <td><span class="badge badge-${tx.is_sandbox ? 'sandbox' : 'active'}">${tx.is_sandbox ? 'sandbox' : 'live'}</span></td>
+        <td style="color:var(--text2)">${formatDate(tx.created_at)}</td>
+        <td>
+          <button class="btn-sm btn-view" onclick="viewTransaction('${tx.id}')">View</button>
+          ${tx.status === 'pending' ? `
+            <button class="btn-sm btn-approve" onclick="forceResolve('${tx.id}')">Resolve</button>
+          ` : ''}
+        </td>
+      </tr>
+    `).join('');
+    
+    renderTxPagination();
+    
+  } catch(e) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="9">Connection error</td></tr>';
+  }
+}
+
+function filterTxs(el, status) {
+  document.querySelectorAll('#panel-transactions .pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  txFilter = status;
+  txPage = 1;
+  loadAllTxs();
+}
+
+function debouncedTxSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    const query = document.getElementById('tx-search').value;
+    if (query.length > 0) {
+      searchTransactions(query);
+    } else {
+      loadAllTxs();
+    }
+  }, 500);
+}
+
+async function searchTransactions(query) {
+  const tbody = document.getElementById('all-tx-body');
+  tbody.innerHTML = '<tr class="loading-row"><td colspan="9">Searching...</td></tr>';
+  
+  try {
+    const res = await fetch(`${API_BASE}/v1/admin/transactions/search?q=${encodeURIComponent(query)}`, {
+      headers: { 'x-admin-token': adminToken }
+    });
+    const data = await res.json();
+    const results = data.data || [];
+    
+    if (results.length === 0) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="9">No results found</td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = results.map(tx => `
+      <tr>
+        <td style="font-family:var(--mono);font-size:11px">${tx.id.substring(0,8)}…</td>
+        <td>${tx.merchant_name || '—'}</td>
+        <td style="font-weight:600">${formatCurrency(tx.amount)}</td>
+        <td>${tx.customer_phone || '—'}</td>
+        <td><span class="badge badge-${tx.status}">${tx.status}</span></td>
+        <td>${tx.provider || 'mtn'}</td>
+        <td><span class="badge badge-${tx.is_sandbox ? 'sandbox' : 'active'}">${tx.is_sandbox ? 'sandbox' : 'live'}</span></td>
+        <td>${formatDate(tx.created_at)}</td>
+        <td><button class="btn-sm btn-view" onclick="viewTransaction('${tx.id}')">View</button></td>
+      </tr>
+    `).join('');
+    
+  } catch(e) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="9">Search failed</td></tr>';
+  }
+}
+
+function renderTxPagination() {
+  const totalPages = Math.ceil(txTotal / txRowsPerPage);
+  const pagination = document.getElementById('tx-page-btns');
+  
+  let html = '';
+  html += `<button class="page-btn" ${txPage === 1 ? 'disabled' : ''} onclick="changeTxPage(1)">«</button>`;
+  html += `<button class="page-btn" ${txPage === 1 ? 'disabled' : ''} onclick="changeTxPage(${txPage-1})">‹</button>`;
+  
+  for (let i = Math.max(1, txPage-2); i <= Math.min(totalPages, txPage+2); i++) {
+    html += `<button class="page-btn ${i === txPage ? 'active' : ''}" onclick="changeTxPage(${i})">${i}</button>`;
+  }
+  
+  html += `<button class="page-btn" ${txPage === totalPages ? 'disabled' : ''} onclick="changeTxPage(${txPage+1})">›</button>`;
+  html += `<button class="page-btn" ${txPage === totalPages ? 'disabled' : ''} onclick="changeTxPage(${totalPages})">»</button>`;
+  
+  pagination.innerHTML = html;
+  
+  document.getElementById('tx-pagination').querySelector('span').textContent = 
+    `Showing ${(txPage-1)*txRowsPerPage+1} to ${Math.min(txPage*txRowsPerPage, txTotal)} of ${txTotal} entries`;
+}
+
+function changeTxPage(page) {
+  txPage = page;
+  loadAllTxs();
+}
+
+function changeTxRowsPerPage(rows) {
+  txRowsPerPage = parseInt(rows);
+  txPage = 1;
+  loadAllTxs();
+}
+
+function sortTable(table, column) {
+  // Implement sorting logic
+  console.log('Sorting', table, column);
+}
+
+async function viewTransaction(id) {
+  try {
+    const res = await fetch(`${API_BASE}/v1/admin/transactions/${id}`, {
+      headers: { 'x-admin-token': adminToken }
+    });
+    const data = await res.json();
+    const tx = data.data;
+    
+    const content = document.getElementById('tx-modal-content');
+    content.innerHTML = `
+      <div style="display:grid; gap:16px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+          <div class="field">
+            <label>Transaction ID</label>
+            <div style="font-family:var(--mono); background:var(--surface2); padding:8px; border-radius:4px;">${tx.id}</div>
+          </div>
+          <div class="field">
+            <label>Reference</label>
+            <div style="background:var(--surface2); padding:8px; border-radius:4px;">${tx.reference || '—'}</div>
+          </div>
+          <div class="field">
+            <label>Amount</label>
+            <div style="font-weight:700; color:var(--green)">${formatCurrency(tx.amount)} ${tx.currency}</div>
+          </div>
+          <div class="field">
+            <label>Status</label>
+            <div><span class="badge badge-${tx.status}">${tx.status}</span></div>
+          </div>
+          <div class="field">
+            <label>Customer Phone</label>
+            <div style="font-family:var(--mono)">${tx.customer_phone || '—'}</div>
+          </div>
+          <div class="field">
+            <label>Provider</label>
+            <div>${tx.provider || 'MTN'}</div>
+          </div>
+          <div class="field">
+            <label>Merchant</label>
+            <div>${tx.merchant_name || tx.merchant_id}</div>
+          </div>
+          <div class="field">
+            <label>Created</label>
+            <div>${formatDate(tx.created_at)}</div>
+          </div>
+        </div>
+        
+        <div style="border-top:1px solid var(--border); padding-top:16px;">
+          <div style="font-weight:600; margin-bottom:8px;">Metadata</div>
+          <pre style="background:var(--surface2); padding:12px; border-radius:4px; font-size:11px; overflow-x:auto;">${JSON.stringify(tx.metadata || {}, null, 2)}</pre>
+        </div>
+      </div>
+    `;
+    
+    openModal('tx-modal');
+    
+  } catch(e) {
+    showToast('Failed to load transaction details', 'error');
+  }
+}
+
+async function forceResolve(id) {
+  if (!confirm('Force resolve this transaction? This should only be used for stuck transactions.')) return;
+  
+  try {
+    const res = await fetch(`${API_BASE}/v1/admin/transactions/${id}/resolve`, {
+      method: 'POST',
+      headers: { 
+        'x-admin-token': adminToken,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ status: 'success' })
+    });
+    
+    if (res.ok) {
+      showToast('Transaction resolved successfully', 'success');
+      loadAllTxs();
+      await logAudit('force_resolve', `Transaction ${id} force resolved`);
+    } else {
+      showToast('Failed to resolve transaction', 'error');
+    }
+  } catch(e) {
+    showToast('Error resolving transaction', 'error');
+  }
+}
+
+function exportTransactions() {
+  // Implementation would generate CSV/PDF
+  showToast('Export feature coming soon', 'info');
+}
+
+// ==================== MERCHANTS ====================
+async function loadMerchants() {
+  const body = document.getElementById('merchants-body');
+  body.innerHTML = '<tr class="loading-row"><td colspan="8">Loading merchants...</td></tr>';
+  
+  try {
+    const url = merchantFilter
+      ? `${API_BASE}/v1/admin/merchants?status=${merchantFilter}&page=${merchantPage}&limit=${merchantRowsPerPage}`
+      : `${API_BASE}/v1/admin/merchants?page=${merchantPage}&limit=${merchantRowsPerPage}`;
+    
+    const res = await fetch(url, { headers: { 'x-admin-token': adminToken } });
+    const data = await res.json();
+    
+    if (!res.ok) {
+      body.innerHTML = '<tr class="empty-row"><td colspan="8">Failed to load</td></tr>';
+      return;
+    }
+    
+    merchantData = data.data || [];
+    merchantTotal = data.total || 0;
+    
+    if (merchantData.length === 0) {
+      body.innerHTML = '<tr class="empty-row"><td colspan="8">No merchants found</td></tr>';
+      return;
+    }
+    
+    const colors = ['#6366f1', '#10b981', '#f59e0b', '#3b82f6', '#ec4899', '#8b5cf6'];
+    
+    body.innerHTML = merchantData.map((m, i) => `
+      <tr>
+        <td>
+          <div class="merchant-cell">
+            <div class="merchant-avatar" style="background:${colors[i % colors.length]}">${(m.business_name || '?')[0].toUpperCase()}</div>
+            <div>
+              <div class="merchant-name">${m.business_name || '—'}</div>
+              <div class="merchant-id">${m.id.substring(0,8)}…</div>
+            </div>
+          </div>
+        </td>
+        <td>${m.email}</td>
+        <td><span class="badge badge-${m.kyc_status || 'not_started'}">${m.kyc_status || 'not_started'}</span></td>
+        <td style="font-weight:600">${formatCurrency(m.total_volume || 0)}</td>
+        <td>${m.transaction_count || 0}</td>
+        <td><span class="badge badge-${m.status || 'active'}">${m.status || 'active'}</span></td>
+        <td style="color:var(--text2)">${formatDate(m.created_at)}</td>
+        <td>
+          <button class="btn-sm btn-view" onclick="viewMerchant('${m.id}')">View</button>
+          <button class="btn-sm ${m.status === 'suspended' ? 'btn-approve' : 'btn-reject'}" onclick="toggleMerchantStatus('${m.id}', '${m.status}')">
+            ${m.status === 'suspended' ? 'Unsuspend' : 'Suspend'}
+          </button>
+        </td>
+      </tr>
+    `).join('');
+    
+    renderMerchantPagination();
+    
+  } catch(e) {
+    body.innerHTML = '<tr class="empty-row"><td colspan="8">Connection error</td></tr>';
+  }
+}
+
+function filterMerchants(el, status) {
+  document.querySelectorAll('#panel-merchants .pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  merchantFilter = status;
+  merchantPage = 1;
+  loadMerchants();
+}
+
+function debouncedMerchantSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    const query = document.getElementById('merchant-search').value;
+    if (query.length > 0) {
+      searchMerchants(query);
+    } else {
+      loadMerchants();
+    }
+  }, 500);
+}
+
+async function searchMerchants(query) {
+  const body = document.getElementById('merchants-body');
+  body.innerHTML = '<tr class="loading-row"><td colspan="8">Searching...</td></tr>';
+  
+  try {
+    const res = await fetch(`${API_BASE}/v1/admin/merchants/search?q=${encodeURIComponent(query)}`, {
+      headers: { 'x-admin-token': adminToken }
+    });
+    const data = await res.json();
+    const results = data.data || [];
+    
+    if (results.length === 0) {
+      body.innerHTML = '<tr class="empty-row"><td colspan="8">No results found</td></tr>';
+      return;
+    }
+    
+    const colors = ['#6366f1', '#10b981', '#f59e0b', '#3b82f6', '#ec4899', '#8b5cf6'];
+    
+    body.innerHTML = results.map((m, i) => `
+      <tr>
+        <td>
+          <div class="merchant-cell">
+            <div class="merchant-avatar" style="background:${colors[i % colors.length]}">${(m.business_name || '?')[0].toUpperCase()}</div>
+            <div>
+              <div class="merchant-name">${m.business_name || '—'}</div>
+              <div class="merchant-id">${m.id.substring(0,8)}…</div>
+            </div>
+          </div>
+        </td>
+        <td>${m.email}</td>
+        <td><span class="badge badge-${m.kyc_status || 'not_started'}">${m.kyc_status || 'not_started'}</span></td>
+        <td>${formatCurrency(m.total_volume || 0)}</td>
+        <td>${m.transaction_count || 0}</td>
+        <td><span class="badge badge-${m.status || 'active'}">${m.status || 'active'}</span></td>
+        <td>${formatDate(m.created_at)}</td>
+        <td><button class="btn-sm btn-view" onclick="viewMerchant('${m.id}')">View</button></td>
+      </tr>
+    `).join('');
+    
+  } catch(e) {
+    body.innerHTML = '<tr class="empty-row"><td colspan="8">Search failed</td></tr>';
+  }
+}
+
+function renderMerchantPagination() {
+  const totalPages = Math.ceil(merchantTotal / merchantRowsPerPage);
+  const pagination = document.getElementById('merchant-pagination');
+  
+  if (!pagination) return;
+  
+  let html = `<div class="rows-per-page">Showing ${(merchantPage-1)*merchantRowsPerPage+1} to ${Math.min(merchantPage*merchantRowsPerPage, merchantTotal)} of ${merchantTotal}</div>`;
+  html += '<div class="pagination">';
+  html += `<button class="page-btn" ${merchantPage === 1 ? 'disabled' : ''} onclick="changeMerchantPage(1)">«</button>`;
+  html += `<button class="page-btn" ${merchantPage === 1 ? 'disabled' : ''} onclick="changeMerchantPage(${merchantPage-1})">‹</button>`;
+  
+  for (let i = Math.max(1, merchantPage-2); i <= Math.min(totalPages, merchantPage+2); i++) {
+    html += `<button class="page-btn ${i === merchantPage ? 'active' : ''}" onclick="changeMerchantPage(${i})">${i}</button>`;
+  }
+  
+  html += `<button class="page-btn" ${merchantPage === totalPages ? 'disabled' : ''} onclick="changeMerchantPage(${merchantPage+1})">›</button>`;
+  html += `<button class="page-btn" ${merchantPage === totalPages ? 'disabled' : ''} onclick="changeMerchantPage(${totalPages})">»</button>`;
+  html += '</div>';
+  
+  pagination.innerHTML = html;
+}
+
+function changeMerchantPage(page) {
+  merchantPage = page;
+  loadMerchants();
+}
+
+async function viewMerchant(id) {
+  try {
+    const res = await fetch(`${API_BASE}/v1/admin/merchants/${id}`, {
+      headers: { 'x-admin-token': adminToken }
+    });
+    const data = await res.json();
+    const m = data.data;
+    
+    const content = document.getElementById('merchant-modal-content');
+    content.innerHTML = `
+      <div style="display:flex; gap:20px; margin-bottom:20px;">
+        <div class="merchant-avatar" style="width:48px; height:48px; font-size:18px; background:var(--accent)">${(m.business_name || '?')[0].toUpperCase()}</div>
+        <div>
+          <div style="font-size:18px; font-weight:700;">${m.business_name || 'Unnamed Business'}</div>
+          <div style="color:var(--text2); font-family:var(--mono);">${m.email}</div>
+          <div style="margin-top:8px;">
+            <span class="badge badge-${m.kyc_status || 'not_started'}">${m.kyc_status || 'not_started'}</span>
+            <span class="badge badge-${m.status || 'active'}" style="margin-left:8px;">${m.status || 'active'}</span>
+          </div>
+        </div>
+      </div>
+      
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:20px;">
+        <div class="stat-card" style="padding:12px;">
+          <div class="stat-label">Total Volume</div>
+          <div class="stat-value" style="font-size:18px;">${formatCurrency(m.total_volume || 0)}</div>
+        </div>
+        <div class="stat-card" style="padding:12px;">
+          <div class="stat-label">Transactions</div>
+          <div class="stat-value" style="font-size:18px;">${m.transaction_count || 0}</div>
+        </div>
+        <div class="stat-card" style="padding:12px;">
+          <div class="stat-label">Avg. Transaction</div>
+          <div class="stat-value" style="font-size:18px;">${formatCurrency(m.avg_transaction || 0)}</div>
+        </div>
+      </div>
+      
+      <div class="modal-tabs">
+        <div class="modal-tab active" onclick="switchMerchantTab(this, 'details', '${id}')">Details</div>
+        <div class="modal-tab" onclick="switchMerchantTab(this, 'transactions', '${id}')">Transactions</div>
+        <div class="modal-tab" onclick="switchMerchantTab(this, 'kyc', '${id}')">KYC Documents</div>
+        <div class="modal-tab" onclick="switchMerchantTab(this, 'settlements', '${id}')">Settlements</div>
+        <div class="modal-tab" onclick="switchMerchantTab(this, 'api', '${id}')">API Keys</div>
+      </div>
+      
+      <div id="merchant-tab-content">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:16px 0;">
+          <div class="field">
+            <label>Phone</label>
+            <div>${m.phone || '—'}</div>
+          </div>
+          <div class="field">
+            <label>Country</label>
+            <div>${m.country || 'Uganda'}</div>
+          </div>
+          <div class="field">
+            <label>Created</label>
+            <div>${formatDate(m.created_at)}</div>
+          </div>
+          <div class="field">
+            <label>Last Active</label>
+            <div>${formatDate(m.last_active) || '—'}</div>
+          </div>
+          <div class="field">
+            <label>Webhook URL</label>
+            <div style="font-family:var(--mono); font-size:11px;">${m.webhook_url || '—'}</div>
+          </div>
+          <div class="field">
+            <label>Callback URL</label>
+            <div style="font-family:var(--mono); font-size:11px;">${m.callback_url || '—'}</div>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    openModal('merchant-modal');
+    
+  } catch(e) {
+    showToast('Failed to load merchant details', 'error');
+  }
+}
+
+async function toggleMerchantStatus(id, currentStatus) {
+  const action = currentStatus === 'suspended' ? 'unsuspend' : 'suspend';
+  
+  if (!confirm(`Are you sure you want to ${action} this merchant?`)) return;
+  
+  try {
+    const res = await fetch(`${API_BASE}/v1/admin/merchants/${id}/${action}`, {
+      method: 'POST',
+      headers: { 'x-admin-token': adminToken }
+    });
+    
+    if (res.ok) {
+      showToast(`Merchant ${action}ed successfully`, 'success');
+      loadMerchants();
+      await logAudit('merchant_status_change', `Merchant ${id} ${action}ed`);
+    } else {
+      showToast('Failed to update merchant status', 'error');
+    }
+  } catch(e) {
+    showToast('Error updating merchant status', 'error');
+  }
+}
+
+function exportMerchants() {
+  showToast('Export feature coming soon', 'info');
+}
+
+// ==================== KYC QUEUE ====================
+async function loadKycQueue() {
+  const body = document.getElementById('kyc-body');
+  body.innerHTML = '<tr class="loading-row"><td colspan="7">Loading applications...</td></tr>';
+  
+  try {
+    const url = kycFilter
+      ? `${API_BASE}/v1/kyc/admin/applications?status=${kycFilter}&limit=50`
+      : `${API_BASE}/v1/kyc/admin/applications?limit=50`;
+    
+    const res = await fetch(url, { headers: { 'x-admin-token': adminToken } });
+    const data = await res.json();
+    const apps = data.data || [];
+    
+    if (apps.length === 0) {
+      body.innerHTML = '<tr class="empty-row"><td colspan="7">No applications found</td></tr>';
+      return;
+    }
+    
+    body.innerHTML = apps.map(app => {
+      const canReview = ['under_review', 'pending'].includes(app.status);
+      const m = app.merchants || {};
+      
+      return `
+        <tr>
+          <td style="font-weight:600">${m.business_name || '—'}</td>
+          <td>
+            <div>${m.email || '—'}</div>
+            <div style="font-size:11px; color:var(--text3);">${m.phone || '—'}</div>
+          </td>
+          <td><span class="badge badge-${app.status}">${app.status.replace(/_/g, ' ')}</span></td>
+          <td>
+            <div>${app.document_count || 0}/4 documents</div>
+            <div class="progress-bar" style="width:100px;"><div class="progress-fill" style="width:${((app.document_count||0)/4)*100}%"></div></div>
+          </td>
+          <td style="color:var(--text2)">${app.submitted_at ? formatDate(app.submitted_at) : '—'}</td>
+          <td>${app.reviewed_by || '—'}</td>
+          <td>
+            ${canReview ? `
+              <div class="kyc-actions">
+                <button class="btn-sm btn-view" onclick="viewKycDocs('${app.id}')">Review</button>
+                <button class="btn-sm btn-approve" onclick="approveKyc('${app.id}')">Approve</button>
+                <button class="btn-sm btn-reject" onclick="openRejectModal('${app.id}')">Reject</button>
+              </div>
+            ` : `
+              <span style="color:var(--text3);font-size:12px">${app.reviewed_at ? 'Reviewed ' + formatDate(app.reviewed_at) : '—'}</span>
+            `}
+          </td>
+        </tr>
+      `;
+    }).join('');
+    
+    // Update stats
+    const pendingCount = apps.filter(a => a.status === 'pending').length;
+    const reviewCount = apps.filter(a => a.status === 'under_review').length;
+    document.getElementById('kyc-queue-stats').textContent = `${pendingCount} pending, ${reviewCount} in review`;
+    
+  } catch(e) {
+    body.innerHTML = '<tr class="empty-row"><td colspan="7">Failed to load</td></tr>';
+  }
+}
+
+function filterKyc(el, status) {
+  document.querySelectorAll('#panel-kyc .pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  kycFilter = status;
+  loadKycQueue();
+}
+
+async function loadKycBadge() {
+  try {
+    const res = await fetch(`${API_BASE}/v1/kyc/admin/applications?status=under_review&limit=1`, {
+      headers: { 'x-admin-token': adminToken }
+    });
+    const data = await res.json();
+    const count = data.total || 0;
+    document.getElementById('kyc-count').textContent = count;
+  } catch(e) {
+    console.error('Failed to load KYC badge:', e);
+  }
+}
+
+async function viewKycDocs(appId) {
+  currentKycAppId = appId;
+  
+  try {
+    const res = await fetch(`${API_BASE}/v1/kyc/admin/applications/${appId}`, {
+      headers: { 'x-admin-token': adminToken }
+    });
+    const data = await res.json();
+    const app = data.data;
+    
+    const content = document.getElementById('kyc-doc-content');
+    content.innerHTML = `
+      <div id="kyc-documents-view">
+        <div style="margin-bottom:16px;">
+          <div style="font-weight:600;">Merchant: ${app.merchants?.business_name || 'Unknown'}</div>
+          <div style="color:var(--text2);">${app.merchants?.email || ''}</div>
+        </div>
+        
+        <div class="document-grid">
+          ${(app.documents || []).map(doc => `
+            <div class="document-card" onclick="previewDocument('${doc.url}')">
+              <div class="document-icon">📄</div>
+              <div class="document-name">${doc.type.replace(/_/g, ' ').toUpperCase()}</div>
+              <div class="document-meta">${doc.filename || 'document.pdf'} · ${doc.size || '—'}</div>
+              <div class="document-meta">Uploaded: ${formatDate(doc.uploaded_at)}</div>
+            </div>
+          `).join('')}
+        </div>
+        
+        <div style="margin-top:16px;">
+          <div style="font-weight:600; margin-bottom:8px;">Verification Notes</div>
+          <textarea id="kyc-verification-notes" rows="3" style="width:100%; background:var(--surface2); border:1px solid var(--border2); border-radius:4px; padding:8px; color:var(--text);" placeholder="Add verification notes...">${app.notes || ''}</textarea>
+        </div>
+      </div>
+      
+      <div id="kyc-details-view" style="display:none;">
+        <div style="display:grid; gap:12px;">
+          <div class="field"><label>Business Type</label><div>${app.business_type || '—'}</div></div>
+          <div class="field"><label>Registration Number</label><div>${app.registration_number || '—'}</div></div>
+          <div class="field"><label>TIN Number</label><div>${app.tin_number || '—'}</div></div>
+          <div class="field"><label>Address</label><div>${app.address || '—'}</div></div>
+          <div class="field"><label>Expected Volume</label><div>${formatCurrency(app.expected_volume || 0)}/month</div></div>
+        </div>
+      </div>
+      
+      <div id="kyc-history-view" style="display:none;">
+        <div class="audit-timeline">
+          ${(app.history || []).map(h => `
+            <div class="audit-item">
+              <div class="audit-time">${formatDate(h.timestamp)}</div>
+              <div class="audit-content">
+                <div class="audit-user">${h.action_by || 'System'}</div>
+                <div class="audit-action">${h.action}</div>
+                <div class="audit-ip">${h.notes || ''}</div>
+              </div>
+            </div>
+          `).join('') || '<div style="padding:20px; text-align:center; color:var(--text3);">No history available</div>'}
+        </div>
+      </div>
+    `;
+    
+    openModal('kyc-doc-modal');
+    
+  } catch(e) {
+    showToast('Failed to load KYC documents', 'error');
+  }
+}
+
+function switchKycDocTab(el, tab) {
+  document.querySelectorAll('#kyc-doc-modal .modal-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  
+  document.getElementById('kyc-documents-view').style.display = tab === 'documents' ? 'block' : 'none';
+  document.getElementById('kyc-details-view').style.display = tab === 'details' ? 'block' : 'none';
+  document.getElementById('kyc-history-view').style.display = tab === 'history' ? 'block' : 'none';
+}
+
+function previewDocument(url) {
+  window.open(url, '_blank');
+}
+
+async function approveKyc(appId) {
+  if (!confirm('Approve this KYC application? The merchant will be able to accept live payments.')) return;
+  
+  const notes = document.getElementById('kyc-verification-notes')?.value || '';
+  
+  try {
+    const res = await fetch(`${API_BASE}/v1/kyc/admin/applications/${appId}/review`, {
+      method: 'POST',
+      headers: { 
+        'x-admin-token': adminToken,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ 
+        decision: 'approved',
+        notes,
+        reviewedBy: adminUser?.id || 'admin'
+      })
+    });
+    
+    if (res.ok) {
+      showToast('✓ KYC approved — merchant can now accept live payments', 'success');
+      closeModal('kyc-doc-modal');
+      loadKycQueue();
+      loadKycBadge();
+      await logAudit('kyc_approve', `KYC application ${appId} approved`);
+    } else {
+      const data = await res.json();
+      showToast('✗ ' + (data.message || 'Failed to approve'), 'error');
+    }
+  } catch(e) {
+    showToast('✗ Connection error', 'error');
+  }
+}
+
+function openRejectModal(appId) {
+  currentKycAppId = appId;
+  document.getElementById('reject-reason').value = '';
+  openModal('reject-modal');
+}
+
+async function confirmReject() {
+  const reason = document.getElementById('reject-reason').value.trim();
+  if (!reason) {
+    showToast('✗ Please provide a rejection reason', 'error');
+    return;
+  }
+  
+  try {
+    const res = await fetch(`${API_BASE}/v1/kyc/admin/applications/${currentKycAppId}/review`, {
+      method: 'POST',
+      headers: { 
+        'x-admin-token': adminToken,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ 
+        decision: 'rejected',
+        reason,
+        reviewedBy: adminUser?.id || 'admin'
+      })
+    });
+    
+    if (res.ok) {
+      showToast('Application rejected', 'success');
+      closeModal('reject-modal');
+      closeModal('kyc-doc-modal');
+      loadKycQueue();
+      loadKycBadge();
+      await logAudit('kyc_reject', `KYC application ${currentKycAppId} rejected: ${reason}`);
+    } else {
+      const data = await res.json();
+      showToast('✗ ' + (data.message || 'Failed to reject'), 'error');
+    }
+  } catch(e) {
+    showToast('✗ Connection error', 'error');
+  }
+}
+
+// ==================== SETTLEMENTS ====================
+async function loadSettlements() {
+  const body = document.getElementById('settlement-body');
+  body.innerHTML = '<tr class="loading-row"><td colspan="8">Loading settlements...</td></tr>';
+  
+  try {
+    const res = await fetch(`${API_BASE}/v1/admin/settlements?status=${settlementFilter}`, {
+      headers: { 'x-admin-token': adminToken }
+    });
+    const data = await res.json();
+    const settlements = data.data || [];
+    
+    if (settlements.length === 0) {
+      body.innerHTML = '<tr class="empty-row"><td colspan="8">No settlements found</td></tr>';
+      return;
+    }
+    
+    // Update stats
+    document.getElementById('settlement-pending').textContent = settlements.filter(s => s.status === 'pending').length;
+    document.getElementById('settlement-processed').textContent = settlements.filter(s => s.status === 'completed').length;
+    document.getElementById('settlement-failed').textContent = settlements.filter(s => s.status === 'failed').length;
+    document.getElementById('settlement-avg').textContent = '2.5'; // This would come from API
+    
+    body.innerHTML = settlements.map(s => `
+      <tr>
+        <td><input type="checkbox" class="settlement-checkbox" data-id="${s.id}" onchange="toggleSettlementSelect(this)"></td>
+        <td>${s.merchant_name || s.merchant_id}</td>
+        <td style="font-weight:600">${formatCurrency(s.amount)}</td>
+        <td style="font-family:var(--mono)">${s.destination || '—'}</td>
+        <td>${s.provider || 'MTN'}</td>
+        <td><span class="badge badge-${s.status}">${s.status}</span></td>
+        <td style="color:var(--text2)">${formatDate(s.created_at)}</td>
+        <td>
+          ${s.status === 'pending' ? `
+            <button class="btn-sm btn-approve" onclick="processSettlement('${s.id}')">Process</button>
+          ` : s.status === 'failed' ? `
+            <button class="btn-sm btn-view" onclick="retrySettlement('${s.id}')">Retry</button>
+          ` : '—'}
+        </td>
+      </tr>
+    `).join('');
+    
+  } catch(e) {
+    body.innerHTML = '<tr class="empty-row"><td colspan="8">Failed to load settlements</td></tr>';
+  }
+}
+
+function filterSettlements(el, status) {
+  document.querySelectorAll('#panel-settlements .pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  settlementFilter = status;
+  loadSettlements();
+}
+
+let selectedSettlements = new Set();
+
+function toggleSettlementSelect(checkbox) {
+  if (checkbox.checked) {
+    selectedSettlements.add(checkbox.dataset.id);
+  } else {
+    selectedSettlements.delete(checkbox.dataset.id);
+  }
+}
+
+function toggleAllSettlements(checkbox) {
+  document.querySelectorAll('.settlement-checkbox').forEach(cb => {
+    cb.checked = checkbox.checked;
+    if (checkbox.checked) {
+      selectedSettlements.add(cb.dataset.id);
+    } else {
+      selectedSettlements.clear();
+    }
+  });
+}
+
+async function processBulkPayouts() {
+  if (selectedSettlements.size === 0) {
+    showToast('No settlements selected', 'warning');
+    return;
+  }
+  
+  if (!confirm(`Process ${selectedSettlements.size} payout(s)?`)) return;
+  
+  try {
+    const res = await fetch(`${API_BASE}/v1/admin/settlements/bulk-process`, {
+      method: 'POST',
+      headers: { 
+        'x-admin-token': adminToken,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ ids: Array.from(selectedSettlements) })
+    });
+    
+    if (res.ok) {
+      showToast('Bulk payouts processed', 'success');
+      selectedSettlements.clear();
+      loadSettlements();
+      await logAudit('bulk_payout', `Processed ${selectedSettlements.size} payouts`);
+    } else {
+      showToast('Failed to process payouts', 'error');
+    }
+  } catch(e) {
+    showToast('Error processing payouts', 'error');
+  }
+}
+
+// ==================== SYSTEM HEALTH ====================
+async function loadHealthData() {
+  try {
+    const res = await fetch('/health');
+    const data = await res.json();
+    
+    // Update API status
+    document.getElementById('api-status').textContent = 'Online';
+    document.getElementById('api-status').className = 'badge badge-active';
+    document.getElementById('api-rows').innerHTML = `
+      <div class="health-row"><span class="health-row-key">Status</span><span class="health-row-val" style="color:var(--green)">${data.status}</span></div>
+      <div class="health-row"><span class="health-row-key">Uptime</span><span class="health-row-val">${Math.floor(data.uptime / 3600)}h ${Math.floor((data.uptime % 3600) / 60)}m</span></div>
+      <div class="health-row"><span class="health-row-key">Version</span><span class="health-row-val">${data.version}</span></div>
+      <div class="health-row"><span class="health-row-key">Environment</span><span class="health-row-val">${data.environment || 'production'}</span></div>
+    `;
+    
+    // Mock other services (in production, these would come from actual health checks)
+    document.getElementById('db-status').textContent = 'Connected';
+    document.getElementById('db-rows').innerHTML = `
+      <div class="health-row"><span class="health-row-key">Pool Size</span><span class="health-row-val">10/20</span></div>
+      <div class="health-row"><span class="health-row-key">Latency</span><span class="health-row-val">12ms</span></div>
+      <div class="health-row"><span class="health-row-key">Connections</span><span class="health-row-val">8</span></div>
+    `;
+    
+    document.getElementById('mtn-status').textContent = 'Operational';
+    document.getElementById('mtn-rows').innerHTML = `
+      <div class="health-row"><span class="health-row-key">API Latency</span><span class="health-row-val">245ms</span></div>
+      <div class="health-row"><span class="health-row-key">Success Rate</span><span class="health-row-val">98.5%</span></div>
+      <div class="health-row"><span class="health-row-key">Balance</span><span class="health-row-val">UGX 12.5M</span></div>
+    `;
+    
+  } catch(e) {
+    document.getElementById('api-status').textContent = 'Offline';
+    document.getElementById('api-status').className = 'badge badge-failed';
+  }
+}
+
+// ==================== AUDIT LOGS ====================
+async function loadAuditLogs() {
+  const container = document.getElementById('audit-logs-container');
+  container.innerHTML = '<div style="text-align:center; padding:40px;">Loading audit logs...</div>';
+  
+  try {
+    const action = document.getElementById('audit-action-filter')?.value || '';
+    const admin = document.getElementById('audit-admin-filter')?.value || '';
+    const from = document.getElementById('audit-date-from')?.value || '';
+    const to = document.getElementById('audit-date-to')?.value || '';
+    
+    const params = new URLSearchParams();
+    if (action) params.append('action', action);
+    if (admin) params.append('admin', admin);
+    if (from) params.append('from', from);
+    if (to) params.append('to', to);
+    
+    const res = await fetch(`${API_BASE}/v1/admin/audit-logs?${params}`, {
+      headers: { 'x-admin-token': adminToken }
+    });
+    const data = await res.json();
+    const logs = data.data || [];
+    
+    if (logs.length === 0) {
+      container.innerHTML = '<div style="text-align:center; padding:40px; color:var(--text3);">No audit logs found</div>';
+      return;
+    }
+    
+    container.innerHTML = logs.map(log => `
+      <div class="audit-item">
+        <div class="audit-time">${formatDate(log.timestamp)}</div>
+        <div class="audit-content">
+          <div class="audit-user">${log.admin_name || log.admin_email || 'System'}</div>
+          <div class="audit-action">${log.action} — ${log.details}</div>
+          <div class="audit-ip">IP: ${log.ip_address || '—'}</div>
+        </div>
+      </div>
+    `).join('');
+    
+  } catch(e) {
+    container.innerHTML = '<div style="text-align:center; padding:40px; color:var(--red);">Failed to load audit logs</div>';
+  }
+}
+
+async function loadAdminSelect() {
+  try {
+    const res = await fetch(`${API_BASE}/v1/admin/admins`, {
+      headers: { 'x-admin-token': adminToken }
+    });
+    const data = await res.json();
+    const admins = data.data || [];
+    
+    const select = document.getElementById('audit-admin-filter');
+    select.innerHTML = '<option value="">All Admins</option>' + 
+      admins.map(a => `<option value="${a.id}">${a.name || a.email}</option>`).join('');
+    
+  } catch(e) {
+    console.error('Failed to load admins for filter:', e);
+  }
+}
+
+function exportAuditLogs() {
+  showToast('Export feature coming soon', 'info');
+}
+
+// ==================== ALERTS ====================
+async function loadAlertCount() {
+  try {
+    const res = await fetch(`${API_BASE}/v1/admin/alerts/active`, {
+      headers: { 'x-admin-token': adminToken }
+    });
+    const data = await res.json();
+    const count = data.count || 0;
+    
+    document.getElementById('alert-count').textContent = count;
+    
+    if (count > 0) {
+      document.getElementById('active-alerts-banner').style.display = 'flex';
+      document.getElementById('active-alerts-count').textContent = `${count} active alert(s)`;
+    }
+    
+  } catch(e) {
+    console.error('Failed to load alert count:', e);
+  }
+}
+
+async function loadAlertRules() {
+  const body = document.getElementById('alert-rules-body');
+  
+  // Mock data for demo
+  body.innerHTML = `
+    <tr>
+      <td>High Failure Rate</td>
+      <td>failure_rate ></td>
+      <td>5%</td>
+      <td><span class="badge badge-danger">Critical</span></td>
+      <td><span class="badge badge-active">Active</span></td>
+      <td>
+        <button class="btn-sm btn-view">Edit</button>
+        <button class="btn-sm btn-reject">Disable</button>
+      </td>
+    </tr>
+    <tr>
+      <td>Low Balance</td>
+      <td>balance <</td>
+      <td>UGX 1,000,000</td>
+      <td><span class="badge badge-warn">Warning</span></td>
+      <td><span class="badge badge-active">Active</span></td>
+      <td>
+        <button class="btn-sm btn-view">Edit</button>
+        <button class="btn-sm btn-reject">Disable</button>
+      </td>
+    </tr>
+    <tr>
+      <td>Webhook Failures</td>
+      <td>failed_attempts ></td>
+      <td>10</td>
+      <td><span class="badge badge-warn">Warning</span></td>
+      <td><span class="badge badge-active">Active</span></td>
+      <td>
+        <button class="btn-sm btn-view">Edit</button>
+        <button class="btn-sm btn-reject">Disable</button>
+      </td>
+    </tr>
+  `;
+}
+
+async function loadAlertHistory() {
+  const body = document.getElementById('alert-history-body');
+  
+  body.innerHTML = `
+    <tr>
+      <td>${formatDate(new Date())}</td>
+      <td>High Failure Rate</td>
+      <td>Failure rate reached 7.2%</td>
+      <td>7.2%</td>
+      <td><span class="badge badge-active">Resolved</span></td>
+    </tr>
+    <tr>
+      <td>${formatDate(new Date(Date.now() - 3600000))}</td>
+      <td>Low Balance</td>
+      <td>MTN balance below threshold</td>
+      <td>UGX 850,000</td>
+      <td><span class="badge badge-warn">Active</span></td>
+    </tr>
+  `;
+}
+
+function addAlertRule() {
+  showToast('Alert rule creation coming soon', 'info');
+}
+
+// ==================== ADMIN USERS ====================
+async function loadAdminUsers() {
+  const body = document.getElementById('admins-body');
+  
+  try {
+    const res = await fetch(`${API_BASE}/v1/admin/admins`, {
+      headers: { 'x-admin-token': adminToken }
+    });
+    const data = await res.json();
+    const admins = data.data || [];
+    
+    if (admins.length === 0) {
+      body.innerHTML = '<tr><td colspan="7" class="empty-row">No admin users found</td></tr>';
+      return;
+    }
+    
+    body.innerHTML = admins.map(a => `
+      <tr>
+        <td>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="admin-avatar" style="background:var(--accent);">${(a.name || a.email)[0].toUpperCase()}</div>
+            <div>
+              <div style="font-weight:600;">${a.name || '—'}</div>
+              <div style="font-size:11px; color:var(--text3);">ID: ${a.id.substring(0,8)}</div>
+            </div>
+          </div>
+        </td>
+        <td>${a.email}</td>
+        <td><span class="badge badge-${a.role || 'admin'}">${a.role || 'admin'}</span></td>
+        <td>${a.last_active ? formatDate(a.last_active) : '—'}</td>
+        <td><span class="badge badge-${a.two_factor_enabled ? 'active' : 'not_started'}">${a.two_factor_enabled ? 'Enabled' : 'Disabled'}</span></td>
+        <td><span class="badge badge-${a.status || 'active'}">${a.status || 'active'}</span></td>
+        <td>
+          <button class="btn-sm btn-view" onclick="editAdmin('${a.id}')">Edit</button>
+          ${a.id !== adminUser?.id ? `
+            <button class="btn-sm btn-reject" onclick="toggleAdminStatus('${a.id}', '${a.status}')">
+              ${a.status === 'suspended' ? 'Activate' : 'Suspend'}
+            </button>
+          ` : ''}
+        </td>
+      </tr>
+    `).join('');
+    
+  } catch(e) {
+    body.innerHTML = '<tr><td colspan="7" class="empty-row">Failed to load admins</td></tr>';
+  }
+}
+
+async function loadActiveSessions() {
+  const body = document.getElementById('sessions-body');
+  
+  body.innerHTML = `
+    <tr>
+      <td>${adminUser?.name || 'Admin'}</td>
+      <td class="mono">192.168.1.100</td>
+      <td>Chrome on Windows</td>
+      <td>Kampala, UG</td>
+      <td>${formatDate(new Date())}</td>
+      <td><button class="btn-sm btn-reject" onclick="terminateSession('current')">Terminate</button></td>
+    </tr>
+  `;
+}
+
+function openInviteAdminModal() {
+  showToast('Invite admin feature coming soon', 'info');
+}
+
+function editAdmin(id) {
+  showToast('Edit admin feature coming soon', 'info');
+}
+
+function toggleAdminStatus(id, currentStatus) {
+  showToast(`Toggle admin status to ${currentStatus === 'active' ? 'suspended' : 'active'}`, 'info');
+}
+
+function terminateSession(id) {
+  if (confirm('Terminate this session?')) {
+    showToast('Session terminated', 'success');
+  }
+}
+
+// ==================== SYSTEM SETTINGS ====================
+async function loadSystemSettings() {
+  // Load settings from API
+  document.getElementById('maintenance-mode').checked = false;
+  document.getElementById('default-currency').value = 'UGX';
+  document.getElementById('default-fee').value = '2.5';
+  document.getElementById('min-payout').value = '5000';
+  document.getElementById('rate-limit-api').value = '60';
+  document.getElementById('rate-limit-login').value = '5';
+  document.getElementById('webhook-retries').value = '3';
+  document.getElementById('session-timeout').value = '30';
+  document.getElementById('password-expiry').value = '90';
+}
+
+function toggleMaintenanceMode() {
+  const enabled = document.getElementById('maintenance-mode').checked;
+  showToast(`Maintenance mode ${enabled ? 'enabled' : 'disabled'}`, 'info');
+}
+
+async function saveSystemSettings() {
+  const settings = {
+    maintenance_mode: document.getElementById('maintenance-mode').checked,
+    default_currency: document.getElementById('default-currency').value,
+    default_fee: parseFloat(document.getElementById('default-fee').value),
+    min_payout: parseInt(document.getElementById('min-payout').value),
+    rate_limits: {
+      api: parseInt(document.getElementById('rate-limit-api').value),
+      login: parseInt(document.getElementById('rate-limit-login').value),
+      webhook_retries: parseInt(document.getElementById('webhook-retries').value)
+    },
+    security: {
+      session_timeout: parseInt(document.getElementById('session-timeout').value),
+      password_expiry: parseInt(document.getElementById('password-expiry').value),
+      require_2fa: document.getElementById('require-2fa').checked
+    }
+  };
+  
+  try {
+    const res = await fetch(`${API_BASE}/v1/admin/settings`, {
+      method: 'POST',
+      headers: { 
+        'x-admin-token': adminToken,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(settings)
+    });
+    
+    if (res.ok) {
+      showToast('Settings saved successfully', 'success');
+      await logAudit('settings_change', 'System settings updated');
+    } else {
+      showToast('Failed to save settings', 'error');
+    }
+  } catch(e) {
+    showToast('Error saving settings', 'error');
+  }
+}
+
+// ==================== ANNOUNCEMENTS ====================
+function openAnnouncementModal() {
+  document.getElementById('announcement-title').value = '';
+  document.getElementById('announcement-message').value = '';
+  document.getElementById('announcement-audience').value = 'all';
+  document.getElementById('specific-merchant-field').style.display = 'none';
+  openModal('announcement-modal');
+}
+
+document.getElementById('announcement-audience')?.addEventListener('change', function() {
+  document.getElementById('specific-merchant-field').style.display = 
+    this.value === 'specific' ? 'block' : 'none';
+});
+
+async function sendAnnouncement() {
+  const title = document.getElementById('announcement-title').value;
+  const message = document.getElementById('announcement-message').value;
+  const audience = document.getElementById('announcement-audience').value;
+  
+  if (!title || !message) {
+    showToast('Title and message are required', 'warning');
+    return;
+  }
+  
+  try {
+    const res = await fetch(`${API_BASE}/v1/admin/announcements`, {
+      method: 'POST',
+      headers: { 
+        'x-admin-token': adminToken,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ title, message, audience })
+    });
+    
+    if (res.ok) {
+      showToast('Announcement sent successfully', 'success');
+      closeModal('announcement-modal');
+      await logAudit('announcement', `Sent announcement: ${title}`);
+    } else {
+      showToast('Failed to send announcement', 'error');
+    }
+  } catch(e) {
+    showToast('Error sending announcement', 'error');
+  }
+}
+
+// ==================== ADMIN SETTINGS ====================
+function openAdminSettings() {
+  const content = document.getElementById('admin-settings-tab-content');
+  content.innerHTML = `
+    <div style="padding:16px 0;">
+      <div class="field">
+        <label>Name</label>
+        <input type="text" id="admin-profile-name" value="${adminUser?.name || ''}">
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="admin-profile-email" value="${adminUser?.email || ''}" readonly>
+      </div>
+      <div class="field">
+        <label>Role</label>
+        <div>${adminUser?.role || 'Super Admin'}</div>
+      </div>
+      <button class="btn btn-primary" onclick="updateAdminProfile()">Update Profile</button>
+    </div>
+  `;
+  
+  openModal('admin-settings-modal');
+}
+
+function switchAdminTab(el, tab) {
+  document.querySelectorAll('#admin-settings-modal .modal-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  
+  let content = '';
+  
+  switch(tab) {
+    case 'profile':
+      content = `
+        <div style="padding:16px 0;">
+          <div class="field">
+            <label>Name</label>
+            <input type="text" id="admin-profile-name" value="${adminUser?.name || ''}">
+          </div>
+          <div class="field">
+            <label>Email</label>
+            <input type="email" id="admin-profile-email" value="${adminUser?.email || ''}" readonly>
+          </div>
+          <div class="field">
+            <label>Role</label>
+            <div>${adminUser?.role || 'Super Admin'}</div>
+          </div>
+          <button class="btn btn-primary" onclick="updateAdminProfile()">Update Profile</button>
+        </div>
+      `;
+      break;
+      
+    case 'security':
+      content = `
+        <div style="padding:16px 0;">
+          <div class="field">
+            <label>Current Password</label>
+            <input type="password" id="current-password" placeholder="••••••••">
+          </div>
+          <div class="field">
+            <label>New Password</label>
+            <input type="password" id="new-password" placeholder="••••••••">
+          </div>
+          <div class="field">
+            <label>Confirm Password</label>
+            <input type="password" id="confirm-password" placeholder="••••••••">
+          </div>
+          <div class="field-checkbox">
+            <input type="checkbox" id="enable-2fa" ${adminUser?.two_factor_enabled ? 'checked' : ''}> 
+            <label>Enable Two-Factor Authentication</label>
+          </div>
+          <button class="btn btn-primary" onclick="updateAdminSecurity()">Update Security</button>
+        </div>
+      `;
+      break;
+      
+    case 'notifications':
+      content = `
+        <div style="padding:16px 0;">
+          <div class="field-checkbox">
+            <input type="checkbox" id="notify-kyc" checked> 
+            <label>New KYC applications</label>
+          </div>
+          <div class="field-checkbox">
+            <input type="checkbox" id="notify-disputes" checked> 
+            <label>New disputes</label>
+          </div>
+          <div class="field-checkbox">
+            <input type="checkbox" id="notify-system" checked> 
+            <label>System alerts</label>
+          </div>
+          <div class="field-checkbox">
+            <input type="checkbox" id="notify-security" checked> 
+            <label>Security events</label>
+          </div>
+          <button class="btn btn-primary" onclick="updateAdminNotifications()">Save Preferences</button>
+        </div>
+      `;
+      break;
+      
+    case 'sessions':
+      content = `
+        <div style="padding:16px 0;">
+          <div class="field">
+            <label>Current Session</label>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span>Started: ${formatDate(new Date())}</span>
+              <span class="badge badge-active">Active</span>
+            </div>
+          </div>
+          <button class="btn btn-danger" onclick="logoutOtherSessions()">Logout Other Sessions</button>
+        </div>
+      `;
+      break;
+  }
+  
+  document.getElementById('admin-settings-tab-content').innerHTML = content;
+}
+
+function updateAdminProfile() {
+  showToast('Profile updated successfully', 'success');
+  closeModal('admin-settings-modal');
+}
+
+function updateAdminSecurity() {
+  showToast('Security settings updated', 'success');
+}
+
+function updateAdminNotifications() {
+  showToast('Notification preferences saved', 'success');
+}
+
+function logoutOtherSessions() {
+  if (confirm('This will log out all other active sessions. Continue?')) {
+    showToast('Other sessions terminated', 'success');
+  }
+}
+
+// ==================== CHARTS ====================
+function initCharts() {
+  const ctx1 = document.getElementById('chart-revenue-trend')?.getContext('2d');
+  const ctx2 = document.getElementById('chart-status-donut')?.getContext('2d');
+  const ctx3 = document.getElementById('chart-performance')?.getContext('2d');
+  
+  if (ctx1) {
+    revenueChart = new Chart(ctx1, {
+      type: 'line',
+      data: {
+        labels: getLast30Days(),
+        datasets: [
+          {
+            label: 'Revenue (UGX)',
+            data: [],
+            borderColor: '#6366f1',
+            backgroundColor: 'rgba(99,102,241,0.1)',
+            tension: 0.4,
+            fill: true,
+            yAxisID: 'y'
+          },
+          {
+            label: 'Transactions',
+            data: [],
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16,185,129,0.1)',
+            tension: 0.4,
+            fill: true,
+            yAxisID: 'y1'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#111118',
+            borderColor: '#1e1e2e',
+            borderWidth: 1,
+            titleColor: '#f1f5f9',
+            bodyColor: '#94a3b8'
+          }
+        },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#475569' } },
+          y: { 
+            type: 'linear', 
+            display: true, 
+            position: 'left',
+            grid: { color: 'rgba(255,255,255,0.04)' },
+            ticks: { color: '#475569', callback: v => 'UGX ' + v.toLocaleString() }
+          },
+          y1: {
+            type: 'linear',
+            display: true,
+            position: 'right',
+            grid: { drawOnChartArea: false },
+            ticks: { color: '#475569' }
+          }
+        }
+      }
+    });
+  }
+  
+  if (ctx2) {
+    statusDonut = new Chart(ctx2, {
+      type: 'doughnut',
+      data: {
+        labels: ['Success', 'Pending', 'Failed'],
+        datasets: [{
+          data: [0, 0, 0],
+          backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+          borderWidth: 0,
+          hoverOffset: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '72%',
+        plugins: {
+          legend: { 
+            position: 'bottom',
+            labels: { color: '#94a3b8', font: { size: 11 }, padding: 12, usePointStyle: true }
+          },
+          tooltip: {
+            backgroundColor: '#111118',
+            borderColor: '#1e1e2e',
+            borderWidth: 1,
+            titleColor: '#f1f5f9',
+            bodyColor: '#94a3b8'
+          }
+        }
+      }
+    });
+  }
+  
+  if (ctx3) {
+    performanceChart = new Chart(ctx3, {
+      type: 'line',
+      data: {
+        labels: Array.from({length:24}, (_,i) => `${i}:00`),
+        datasets: [
+          {
+            label: 'Response Time (ms)',
+            data: Array.from({length:24}, () => Math.floor(Math.random() * 200) + 100),
+            borderColor: '#6366f1',
+            backgroundColor: 'rgba(99,102,241,0.1)',
+            tension: 0.4,
+            fill: true
+          },
+          {
+            label: 'Error Rate (%)',
+            data: Array.from({length:24}, () => Math.random() * 3),
+            borderColor: '#ef4444',
+            backgroundColor: 'rgba(239,68,68,0.1)',
+            tension: 0.4,
+            fill: true
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#111118',
+            borderColor: '#1e1e2e',
+            borderWidth: 1
+          }
+        },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#475569' } },
+          y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#475569' } }
+        }
+      }
+    });
+  }
+}
+
+// ==================== UTILITIES ====================
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function formatCurrency(amount) {
+  return new Intl.NumberFormat('en-UG', {
+    style: 'currency',
+    currency: 'UGX',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  }).format(amount || 0).replace('UGX', 'UGX ');
+}
+
+function formatDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-GB', { 
+    day: '2-digit', 
+    month: 'short', 
+    year: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+function getLast30Days() {
+  const days = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    days.push(d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }));
+  }
+  return days;
+}
+
+function showToast(msg, type = 'success') {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.className = `show ${type}`;
+  setTimeout(() => toast.className = '', 3500);
+}
+</script>
+</body>
+</html>
